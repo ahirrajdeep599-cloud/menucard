@@ -164,9 +164,25 @@ export default function TableCartDrawer({
                   </p>
                 </div>
               </div>
-              <span className="text-[11px] font-bold text-[#173F35] bg-[#EAF0EB] px-2.5 py-1 rounded-lg border border-[#8FA99A]/40 flex items-center gap-1">
-                <span>🔒 Locked</span>
-              </span>
+              <div className="flex items-center gap-1.5 flex-shrink-0">
+                <span className="text-[11px] font-bold text-[#173F35] bg-[#EAF0EB] px-2.5 py-1 rounded-lg border border-[#8FA99A]/40 flex items-center gap-1">
+                  <span>🔒 Locked</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sessionStorage.removeItem('dd_active_table');
+                    localStorage.removeItem('dd_active_table');
+                    setSelectedTable('1');
+                    setIsScannerOpen(true);
+                  }}
+                  className="text-[10px] font-bold text-[#173F35] hover:text-[#102F28] hover:underline px-1.5 py-1 flex items-center gap-1 cursor-pointer"
+                  title="Scan a different table standee"
+                >
+                  <Camera className="w-3 h-3" />
+                  <span>Re-scan</span>
+                </button>
+              </div>
             </div>
           ) : showManualSelection ? (
             <div className="space-y-2">

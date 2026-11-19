@@ -26,6 +26,19 @@ export default function App() {
 
     // Check table route: /t/:tableId or hash #/t/:tableId or query ?table=...
     const urlParams = new URLSearchParams(window.location.search);
+
+    // Reset table session if ?reset or ?clear passed in URL
+    if (urlParams.get('reset') || urlParams.get('clear')) {
+      try {
+        sessionStorage.removeItem('dd_active_table');
+        localStorage.removeItem('dd_active_table');
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState({}, document.title, window.location.origin + '/');
+        }
+      } catch {}
+      return { view: 'customer', tableNumber: null };
+    }
+
     const queryTable = urlParams.get('table') || urlParams.get('t');
     const tableMatch = path.match(/\/t\/([0-9a-zA-Z_-]+)/) || hash.match(/#\/t\/([0-9a-zA-Z_-]+)/);
     const detectedTable = tableMatch ? tableMatch[1] : queryTable;
