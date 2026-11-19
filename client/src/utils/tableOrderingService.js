@@ -453,12 +453,16 @@ export function recalculateOrderPrices(items, menuItems) {
 
     verifiedItems.push({
       id: catalogItem.id,
+      itemId: `item_${Date.now()}_${Math.random().toString(36).substring(2, 7)}_${catalogItem.id}`,
       name: catalogItem.name,
       price: realPrice,
       quantity: qty,
       notes: (item.notes || "").slice(0, 150),
       isChefSpecial: Boolean(catalogItem.isBestseller),
-      categoryId: catalogItem.categoryId
+      categoryId: catalogItem.categoryId,
+      status: "PENDING", // PENDING -> COOKING -> READY -> SERVED
+      cookedAt: null,
+      servedAt: null
     });
   }
 
@@ -469,10 +473,9 @@ export function recalculateOrderPrices(items, menuItems) {
 }
 
 export async function createTableOrder({ tableId, items, paymentMethod = "counter", menuItems = [] }) {
-  // Validate table session token
-  const tokenData = getLocalTableToken(tableId);
-  if (!tokenData) {
-    throw new Error("No verified ordering session for this table. Please request table verification first.");
+  const cleanTableId = String(tableId || "").trim();
+  if (!cleanTableId) {
+    throw new Error("Please specify your table number before placing order.");
   }
 
   const { verifiedItems, subtotal, gst, grandTotal } = recalculateOrderPrices(items, menuItems);
@@ -488,14 +491,14 @@ export async function createTableOrder({ tableId, items, paymentMethod = "counte
   const newOrder = {
     id: orderId,
     orderNumber: `#${nextNumber}`,
-    tableId: String(tableId),
+    tableId: cleanTableId,
     items: verifiedItems,
     subtotal,
     gst,
     total: grandTotal,
     paymentMethod: "counter", // Pay at counter
     paymentStatus: "pending",
-    status: "NEW", // NEW -> COOKING -> READY -> SERVED
+    status: "PENDING_WAITER", // PENDING_WAITER -> COOKING -> READY -> SERVED
     createdAt: Date.now(),
     updatedAt: Date.now(),
     deviceId: getDeviceId()
@@ -512,17 +515,186 @@ export async function createTableOrder({ tableId, items, paymentMethod = "counte
   return newOrder;
 }
 
-export async function updateOrderStatus(orderId, nextStatus) {
+/**
+ * Floor Waiter approves customer's table order request (No customer PIN needed!)
+ * Order moves directly into Kitchen Display for preparation
+ */
+export async function waiterApproveOrder(orderId) {
   const orders = await getOrders();
+  const now = Date.now();
   const updatedOrders = orders.map(ord => {
     if (ord.id === orderId) {
       return {
         ...ord,
+        status: "NEW", // Approved by waiter, dispatched directly into kitchen line
+        approvedAt: now,
+        updatedAt: now
+      };
+    }
+    return ord;
+  });
+
+  try {
+    await setDoc(ORDERS_DOC_REF, { orders: updatedOrders, updatedAt: new Date().toISOString() });
+  } catch {}
+  localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(updatedOrders));
+  return updatedOrders;
+}
+
+/**
+ * Floor Waiter declines or rejects table order
+ */
+export async function waiterRejectOrder(orderId) {
+  const orders = await getOrders();
+  const now = Date.now();
+  const updatedOrders = orders.map(ord => {
+    if (ord.id === orderId) {
+      return {
+        ...ord,
+        status: "REJECTED",
+        rejectedAt: now,
+        updatedAt: now
+      };
+    }
+    return ord;
+  });
+
+  try {
+    await setDoc(ORDERS_DOC_REF, { orders: updatedOrders, updatedAt: new Date().toISOString() });
+  } catch {}
+  localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(updatedOrders));
+  return updatedOrders;
+}
+
+export async function updateOrderStatus(orderId, nextStatus) {
+  const orders = await getOrders();
+  const now = Date.now();
+  const updatedOrders = orders.map(ord => {
+    if (ord.id === orderId) {
+      // Synchronize item statuses when parent order changes
+      const updatedItems = (ord.items || []).map(it => {
+        if (nextStatus === "READY") {
+          return { ...it, status: it.status === "SERVED" ? "SERVED" : "READY", cookedAt: it.cookedAt || now };
+        }
+        if (nextStatus === "SERVED") {
+          return { ...it, status: "SERVED", servedAt: it.servedAt || now };
+        }
+        if (nextStatus === "COOKING" && (!it.status || it.status === "PENDING")) {
+          return { ...it, status: "COOKING" };
+        }
+        return it;
+      });
+
+      return {
+        ...ord,
         status: nextStatus,
-        updatedAt: Date.now(),
-        ...(nextStatus === "COOKING" ? { startedCookingAt: Date.now() } : {}),
-        ...(nextStatus === "READY" ? { readyAt: Date.now() } : {}),
-        ...(nextStatus === "SERVED" ? { servedAt: Date.now() } : {})
+        items: updatedItems,
+        updatedAt: now,
+        ...(nextStatus === "COOKING" ? { startedCookingAt: now } : {}),
+        ...(nextStatus === "READY" ? { readyAt: now } : {}),
+        ...(nextStatus === "SERVED" ? { servedAt: now } : {})
+      };
+    }
+    return ord;
+  });
+
+  try {
+    await setDoc(ORDERS_DOC_REF, { orders: updatedOrders, updatedAt: new Date().toISOString() });
+  } catch {}
+  localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(updatedOrders));
+  return updatedOrders;
+}
+
+/**
+ * Cooker clicks "Cooked" on a specific single item in an order
+ * Transitions that item to READY and notifies floor waiters for pickup
+ */
+export async function markOrderItemCooked(orderId, itemIndexOrId) {
+  const orders = await getOrders();
+  const now = Date.now();
+  let updatedItemName = "";
+  let tableNum = "";
+
+  const updatedOrders = orders.map(ord => {
+    if (ord.id === orderId) {
+      tableNum = ord.tableId;
+      const updatedItems = (ord.items || []).map((it, idx) => {
+        const matches = it.itemId === itemIndexOrId || it.id === itemIndexOrId || idx === itemIndexOrId;
+        if (matches) {
+          updatedItemName = `${it.quantity}x ${it.name}`;
+          return {
+            ...it,
+            status: "READY",
+            cookedAt: now,
+            waiterNotified: true,
+            pickupMessage: `Pickup from cooker and give to customer at Table ${ord.tableId}`
+          };
+        }
+        return it;
+      });
+
+      const allServed = updatedItems.every(i => i.status === "SERVED");
+      const allReadyOrServed = updatedItems.every(i => i.status === "READY" || i.status === "SERVED");
+      let nextStatus = ord.status;
+      if (allServed) nextStatus = "SERVED";
+      else if (allReadyOrServed) nextStatus = "READY";
+      else nextStatus = "COOKING";
+
+      return {
+        ...ord,
+        items: updatedItems,
+        status: nextStatus,
+        updatedAt: now,
+        lastCookedItem: {
+          name: updatedItemName,
+          at: now,
+          tableId: ord.tableId
+        }
+      };
+    }
+    return ord;
+  });
+
+  try {
+    await setDoc(ORDERS_DOC_REF, { orders: updatedOrders, updatedAt: new Date().toISOString() });
+  } catch {}
+  localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(updatedOrders));
+  return updatedOrders;
+}
+
+/**
+ * Waiter marks an individual cooked item as Picked Up & Delivered to customer
+ */
+export async function markOrderItemServed(orderId, itemIndexOrId) {
+  const orders = await getOrders();
+  const now = Date.now();
+
+  const updatedOrders = orders.map(ord => {
+    if (ord.id === orderId) {
+      const updatedItems = (ord.items || []).map((it, idx) => {
+        const matches = it.itemId === itemIndexOrId || it.id === itemIndexOrId || idx === itemIndexOrId;
+        if (matches) {
+          return {
+            ...it,
+            status: "SERVED",
+            servedAt: now
+          };
+        }
+        return it;
+      });
+
+      const allServed = updatedItems.every(i => i.status === "SERVED");
+      const allReadyOrServed = updatedItems.every(i => i.status === "READY" || i.status === "SERVED");
+      let nextStatus = ord.status;
+      if (allServed) nextStatus = "SERVED";
+      else if (allReadyOrServed) nextStatus = "READY";
+
+      return {
+        ...ord,
+        items: updatedItems,
+        status: nextStatus,
+        updatedAt: now,
+        ...(allServed ? { servedAt: now } : {})
       };
     }
     return ord;
@@ -563,4 +735,28 @@ export async function saveStaffList(staff) {
   } catch {}
   localStorage.setItem(LOCAL_STAFF_KEY, JSON.stringify(staff));
   return staff;
+}
+
+/**
+ * Admin generates a new one-time passcode for all floor waiters
+ */
+export async function generateAdminWaiterCode() {
+  const staff = await getStaffList();
+  const newCode = generate4DigitCode();
+  const updatedStaff = staff.map(s => {
+    if (s.role === 'waiter') {
+      return { ...s, pin: newCode, codeGeneratedAt: Date.now() };
+    }
+    return s;
+  });
+  await saveStaffList(updatedStaff);
+  localStorage.setItem("dd_admin_waiter_code", newCode);
+  return newCode;
+}
+
+export async function getAdminWaiterCode() {
+  const staff = await getStaffList();
+  const waiter = staff.find(s => s.role === 'waiter');
+  if (waiter && waiter.pin) return waiter.pin;
+  return localStorage.getItem("dd_admin_waiter_code") || "1122";
 }

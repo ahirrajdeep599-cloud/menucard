@@ -11,7 +11,8 @@ import {
   ShieldCheck,
   RefreshCw,
   LogOut,
-  ArrowLeft
+  ArrowLeft,
+  Utensils
 } from 'lucide-react';
 import { 
   getTables, 
@@ -23,6 +24,10 @@ import {
   waiterAcceptSession, 
   waiterDenySession,
   markBillPaid,
+  markOrderItemServed,
+  waiterApproveOrder,
+  waiterRejectOrder,
+  getAdminWaiterCode,
   getStaffList
 } from '../utils/tableOrderingService';
 
@@ -51,6 +56,30 @@ function playWaiterChime() {
   }
 }
 
+// Kitchen pickup chime (Cooker finished cooking an item!)
+function playKitchenPickupChime() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.1);
+      gain.gain.setValueAtTime(0.22, ctx.currentTime + i * 0.1);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.1 + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.1);
+      osc.stop(ctx.currentTime + i * 0.1 + 0.4);
+    });
+
+    if ('vibrate' in navigator) {
+      navigator.vibrate([200, 100, 200, 100, 300]);
+    }
+  } catch (e) {}
+}
+
 export default function WaiterConsole({ onBackToMenu }) {
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     return localStorage.getItem('dd_waiter_auth') === 'true';
@@ -62,9 +91,11 @@ export default function WaiterConsole({ onBackToMenu }) {
   const [sessions, setSessions] = useState({});
   const [orders, setOrders] = useState([]);
   const [activeCodePopup, setActiveCodePopup] = useState(null); // { tableId, code, remaining }
+  const [latestPickupNotification, setLatestPickupNotification] = useState(null);
   const [audioEnabled, setAudioEnabled] = useState(true);
 
   const prevSessionsRef = useRef({});
+  const prevReadyKeysRef = useRef(new Set());
 
   // Staff PIN Authentication
   const handleLogin = async (e) => {
@@ -147,6 +178,81 @@ export default function WaiterConsole({ onBackToMenu }) {
     }
   };
 
+  // Derive list of all dishes cooked by kitchen needing waiter pickup & delivery
+  const readyPickups = [];
+  orders.forEach(order => {
+    (order.items || []).forEach((it, idx) => {
+      if (it.status === 'READY') {
+        const itemKey = `${order.id}_${it.itemId || it.id || idx}`;
+        readyPickups.push({
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          tableId: order.tableId,
+          itemId: it.itemId || it.id || idx,
+          itemKey,
+          name: it.name,
+          quantity: it.quantity,
+          notes: it.notes,
+          cookedAt: it.cookedAt || order.updatedAt || Date.now()
+        });
+      }
+    });
+  });
+
+  // Watch for incoming ready items from cooker and trigger chime + popup alert
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const currentReadyKeys = new Set(readyPickups.map(p => p.itemKey));
+    const newItems = readyPickups.filter(p => !prevReadyKeysRef.current.has(p.itemKey));
+
+    if (newItems.length > 0 && prevReadyKeysRef.current.size > 0) {
+      if (audioEnabled) playKitchenPickupChime();
+      const newest = newItems[0];
+      setLatestPickupNotification({
+        tableId: newest.tableId,
+        name: newest.name,
+        quantity: newest.quantity,
+        notes: newest.notes,
+        orderId: newest.orderId,
+        itemId: newest.itemId
+      });
+    }
+    prevReadyKeysRef.current = currentReadyKeys;
+  }, [readyPickups, isAuthenticated, audioEnabled]);
+
+  // Waiter marks item as delivered to customer
+  const handleDeliverItem = async (orderId, itemId) => {
+    try {
+      await markOrderItemServed(orderId, itemId);
+      setLatestPickupNotification(prev => {
+        if (prev && prev.orderId === orderId && prev.itemId === itemId) return null;
+        return prev;
+      });
+    } catch (err) {
+      alert("Failed to mark delivered: " + err.message);
+    }
+  };
+
+  // Waiter approves customer table order (Directly sends to kitchen - Customer enters NO PIN!)
+  const handleApproveOrder = async (orderId) => {
+    try {
+      playWaiterChime();
+      await waiterApproveOrder(orderId);
+    } catch (err) {
+      alert("Failed to approve order: " + err.message);
+    }
+  };
+
+  // Waiter rejects table order
+  const handleRejectOrder = async (orderId) => {
+    if (!window.confirm("Reject this table order?")) return;
+    try {
+      await waiterRejectOrder(orderId);
+    } catch (err) {
+      alert("Failed to reject order: " + err.message);
+    }
+  };
+
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-[#0B0E17] text-[#FFF1D0] flex items-center justify-center p-4">
@@ -202,6 +308,9 @@ export default function WaiterConsole({ onBackToMenu }) {
   const pendingRequests = Object.entries(sessions)
     .filter(([_, s]) => s.status === 'requested')
     .map(([id, s]) => ({ tableId: id, ...s }));
+
+  // Customer orders waiting for waiter APPROVAL (No customer PIN needed!)
+  const pendingOrders = orders.filter(o => o.status === 'PENDING_WAITER');
 
   return (
     <div className="min-h-screen bg-[#0B0E17] text-[#FFF1D0] flex flex-col">
@@ -298,6 +407,130 @@ export default function WaiterConsole({ onBackToMenu }) {
           </div>
         )}
 
+        {/* Customer Table Orders Waiting for Waiter Approval */}
+        {pendingOrders.length > 0 && (
+          <div className="space-y-3 animate-slide-up">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-amber-400 text-xs font-black uppercase tracking-wider">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping" />
+                <Bell className="w-4 h-4" />
+                <span>Orders Awaiting Waiter Approval ({pendingOrders.length})</span>
+              </div>
+              <span className="text-[11px] text-zinc-400">
+                Customer entered table number • Tap Approve to send order to kitchen
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {pendingOrders.map(ord => (
+                <div
+                  key={ord.id}
+                  className="p-4 rounded-2xl bg-[#131826] border-2 border-amber-400 shadow-[0_0_25px_rgba(245,165,36,0.3)] space-y-3 flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-center justify-between pb-2 border-b border-[#232A3D]">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xl font-black text-amber-300 bg-amber-500/20 px-3 py-1 rounded-xl border border-amber-400/40">
+                          Table {ord.tableId}
+                        </span>
+                        <span className="font-mono text-xs font-bold text-zinc-400">
+                          {ord.orderNumber}
+                        </span>
+                      </div>
+                      <span className="font-mono text-sm font-black text-white">
+                        ₹{ord.total}
+                      </span>
+                    </div>
+
+                    {/* Items List */}
+                    <div className="mt-2.5 space-y-1.5">
+                      {ord.items.map((it, idx) => (
+                        <div key={idx} className="flex items-center justify-between text-xs text-zinc-200">
+                          <span className="flex items-center gap-2">
+                            <span className="font-mono text-amber-400 font-bold">{it.quantity}x</span>
+                            <span>{it.name}</span>
+                          </span>
+                          <span className="font-mono text-zinc-400">₹{it.price * it.quantity}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-[#232A3D] grid grid-cols-2 gap-2">
+                    <button
+                      onClick={() => handleRejectOrder(ord.id)}
+                      className="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-rose-300 text-xs font-bold transition-all cursor-pointer"
+                    >
+                      Reject
+                    </button>
+                    <button
+                      onClick={() => handleApproveOrder(ord.id)}
+                      className="py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black text-xs font-black shadow-lg shadow-amber-400/30 active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <Check className="w-4 h-4" />
+                      <span>APPROVE ORDER</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Hot Pickups from Kitchen (Cooker finished cooking dishes) */}
+        {readyPickups.length > 0 && (
+          <div className="space-y-3 animate-slide-up">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-[#2F5BFF] text-xs font-black uppercase tracking-wider">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#2F5BFF] animate-ping" />
+                <Utensils className="w-4 h-4" />
+                <span>Cooker Ready For Pickup ({readyPickups.length})</span>
+              </div>
+              <span className="text-[11px] text-zinc-400">
+                Take from kitchen counter and deliver to customer
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {readyPickups.map(pickup => (
+                <div
+                  key={pickup.itemKey}
+                  className="p-4 rounded-2xl bg-[#131826] border-2 border-[#2F5BFF] shadow-[0_0_20px_rgba(47,91,255,0.25)] flex items-center justify-between gap-3 animate-pulse"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="font-mono text-2xl font-black text-white bg-[#2F5BFF] px-3 py-1 rounded-xl shadow-md flex-shrink-0">
+                      T-{pickup.tableId}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono font-black text-amber-400 text-sm">{pickup.quantity}x</span>
+                        <h4 className="font-bold text-white text-sm truncate">{pickup.name}</h4>
+                      </div>
+                      <p className="text-[11px] text-[#2F5BFF] font-semibold flex items-center gap-1 mt-0.5">
+                        <Sparkles className="w-3 h-3" />
+                        <span>Cooked & Ready! Give to Table {pickup.tableId}</span>
+                      </p>
+                      {pickup.notes && (
+                        <p className="text-[10px] text-amber-300 italic truncate mt-0.5 bg-amber-500/10 px-1 rounded">
+                          "{pickup.notes}"
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => handleDeliverItem(pickup.orderId, pickup.itemId)}
+                    className="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white text-xs font-black flex items-center gap-1.5 shadow-md active:scale-95 transition-all cursor-pointer flex-shrink-0"
+                  >
+                    <Check className="w-4 h-4" />
+                    <span>Delivered</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Floor Tables Grid */}
         <div className="space-y-3">
           <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-400 flex items-center justify-between">
@@ -309,13 +542,14 @@ export default function WaiterConsole({ onBackToMenu }) {
             {tables.map(table => {
               const sess = sessions[table.id] || {};
               const tableOrders = orders.filter(o => String(o.tableId) === String(table.id));
-              const hasReady = tableOrders.some(o => o.status === 'READY');
+              const tableReadyPickups = readyPickups.filter(p => String(p.tableId) === String(table.id));
+              const hasReady = tableReadyPickups.length > 0 || tableOrders.some(o => o.status === 'READY');
               const isRequesting = sess.status === 'requested';
               const isActive = sess.status === 'active';
 
               let cardBg = 'bg-[#131826] border-zinc-800 text-zinc-400';
               if (isRequesting) cardBg = 'bg-amber-950/20 border-amber-400 text-amber-300 shadow-lg';
-              else if (hasReady) cardBg = 'bg-[#2F5BFF]/15 border-[#2F5BFF] text-[#2F5BFF] shadow-lg';
+              else if (hasReady) cardBg = 'bg-[#2F5BFF]/15 border-[#2F5BFF] text-[#2F5BFF] shadow-lg shadow-[#2F5BFF]/20 animate-pulse';
               else if (isActive) cardBg = 'bg-emerald-950/20 border-emerald-500 text-emerald-300';
 
               return (
@@ -328,17 +562,43 @@ export default function WaiterConsole({ onBackToMenu }) {
                       Table {table.number}
                     </span>
                     <span className="text-[10px] px-2 py-0.5 rounded-md font-black uppercase tracking-wider border">
-                      {isRequesting ? 'REQUESTING' : hasReady ? 'READY' : isActive ? 'ACTIVE' : 'FREE'}
+                      {isRequesting ? 'REQUESTING' : hasReady ? 'FOOD READY' : isActive ? 'ACTIVE' : 'FREE'}
                     </span>
                   </div>
 
                   {/* Body Info */}
-                  <div className="text-xs space-y-1">
+                  <div className="text-xs space-y-1.5">
                     {sess.plainCode && (
                       <div className="font-mono font-bold text-amber-400 bg-black/40 p-1.5 rounded-lg text-center tracking-widest text-sm">
                         CODE: {sess.plainCode}
                       </div>
                     )}
+
+                    {/* Table-specific Ready Dishes Alert */}
+                    {tableReadyPickups.length > 0 && (
+                      <div className="bg-[#2F5BFF]/25 border border-[#2F5BFF]/60 p-2 rounded-xl space-y-1.5 shadow-sm">
+                        <div className="flex items-center justify-between text-[11px] font-black text-white">
+                          <span className="flex items-center gap-1">
+                            <Utensils className="w-3 h-3 text-[#2F5BFF]" />
+                            <span>{tableReadyPickups.length} Cooked Dish(es) Ready!</span>
+                          </span>
+                        </div>
+                        <div className="space-y-1">
+                          {tableReadyPickups.map(p => (
+                            <div key={p.itemKey} className="flex items-center justify-between text-[10px] text-zinc-200 bg-[#0B0E17]/90 px-2 py-1 rounded">
+                              <span className="truncate">{p.quantity}x {p.name}</span>
+                              <button
+                                onClick={() => handleDeliverItem(p.orderId, p.itemId)}
+                                className="text-emerald-400 font-bold hover:underline cursor-pointer flex-shrink-0 ml-1.5"
+                              >
+                                Deliver
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
                     <div className="text-zinc-400 flex items-center justify-between">
                       <span>Orders:</span>
                       <span className="font-bold text-white">{tableOrders.length}</span>

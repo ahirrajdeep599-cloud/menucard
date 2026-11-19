@@ -8,12 +8,21 @@ import {
   Check, 
   ChefHat, 
   HandPlatter,
-  Lock
+  Lock,
+  RefreshCw,
+  Sparkles
 } from 'lucide-react';
-import { getStaffList, saveStaffList } from '../utils/tableOrderingService';
+import { 
+  getStaffList, 
+  saveStaffList,
+  generateAdminWaiterCode,
+  getAdminWaiterCode 
+} from '../utils/tableOrderingService';
 
 export default function StaffManager() {
   const [staff, setStaff] = useState([]);
+  const [waiterPasscode, setWaiterPasscode] = useState('1122');
+  const [copied, setCopied] = useState(false);
   const [username, setUsername] = useState('');
   const [name, setName] = useState('');
   const [role, setRole] = useState('waiter');
@@ -21,7 +30,21 @@ export default function StaffManager() {
 
   useEffect(() => {
     getStaffList().then(setStaff);
+    getAdminWaiterCode().then(setWaiterPasscode);
   }, []);
+
+  const handleGenerateNewWaiterCode = async () => {
+    const newCode = await generateAdminWaiterCode();
+    setWaiterPasscode(newCode);
+    const updated = await getStaffList();
+    setStaff(updated);
+  };
+
+  const handleCopyCode = () => {
+    navigator.clipboard.writeText(waiterPasscode);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   const handleAddStaff = async (e) => {
     e.preventDefault();
@@ -70,6 +93,47 @@ export default function StaffManager() {
           <p className="text-xs sm:text-sm text-zinc-400 mt-1">
             Create and manage access credentials for Floor Waiters (<code className="text-[#2F5BFF]">/waiter</code>) and Kitchen Display (<code className="text-amber-400">/kitchen</code>).
           </p>
+        </div>
+      </div>
+
+      {/* Admin Master One-Time Waiter Passcode Card */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-[#131826] border-2 border-[#2F5BFF] flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg shadow-[#2F5BFF]/15">
+        <div className="flex items-center gap-3.5">
+          <div className="w-12 h-12 rounded-xl bg-[#2F5BFF]/20 border border-[#2F5BFF]/40 text-[#2F5BFF] flex items-center justify-center flex-shrink-0">
+            <KeyRound className="w-6 h-6" />
+          </div>
+          <div>
+            <span className="text-[10px] uppercase font-bold tracking-widest text-[#2F5BFF] bg-[#2F5BFF]/15 px-2 py-0.5 rounded">
+              Active Waiter Passcode
+            </span>
+            <h3 className="text-base font-bold text-white mt-1">
+              Admin-Generated One-Time Code for All Waiters
+            </h3>
+            <p className="text-xs text-zinc-400">
+              Waiters enter this 4-digit code to log into <code className="text-[#2F5BFF]">/waiter</code>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="py-2 px-4 rounded-xl bg-[#0B0E17] border border-[#232A3D] font-mono text-2xl sm:text-3xl font-black text-amber-300 tracking-widest">
+            {waiterPasscode}
+          </div>
+          <button
+            type="button"
+            onClick={handleCopyCode}
+            className="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-bold transition-all cursor-pointer"
+          >
+            {copied ? 'Copied!' : 'Copy'}
+          </button>
+          <button
+            type="button"
+            onClick={handleGenerateNewWaiterCode}
+            className="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-[#2F5BFF] to-[#1E40AF] text-white text-xs font-black shadow-md flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Generate New Code</span>
+          </button>
         </div>
       </div>
 

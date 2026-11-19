@@ -46,15 +46,9 @@ export default function HeroSection({ settings, onExploreClick, tableNumber, isV
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#2F5BFF]/25 backdrop-blur-md border border-[#2F5BFF]/50 text-xs sm:text-sm font-mono font-black text-white shadow-[0_0_20px_rgba(47,91,255,0.3)]">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span>TABLE {tableNumber}</span>
-            {isVerifiedTable ? (
-              <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded font-sans font-bold">
-                VERIFIED
-              </span>
-            ) : (
-              <span className="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded font-sans font-bold">
-                LOCKED
-              </span>
-            )}
+            <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded font-sans font-bold">
+              ORDER READY
+            </span>
           </div>
         ) : (
           /* Opening Hours Badge */
@@ -207,23 +201,11 @@ export default function HeroSection({ settings, onExploreClick, tableNumber, isV
             )}
           </div>
 
-          {/* Order Here Verification Action if on Table */}
+          {/* Order Instruction for Table */}
           {tableNumber && (
-            <div className="mt-5 w-full">
-              {isVerifiedTable ? (
-                <div className="p-3 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center justify-center gap-2 shadow-lg">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
-                  <span>Ordering is UNLOCKED for Table {tableNumber}! Add dishes below.</span>
-                </div>
-              ) : (
-                <button
-                  onClick={onRequestOrder}
-                  className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#2F5BFF] via-[#3B82F6] to-[#1D4ED8] text-white font-extrabold text-sm sm:text-base tracking-wide shadow-xl shadow-[#2F5BFF]/30 active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2 animate-bounce"
-                >
-                  <Lock className="w-4 h-4" />
-                  <span>Order at Table {tableNumber} (Tap to Unlock)</span>
-                </button>
-              )}
+            <div className="mt-4 p-2.5 px-4 rounded-2xl bg-[#0B0E17]/85 border border-[#2F5BFF]/30 text-zinc-300 text-xs flex items-center justify-center gap-2 shadow-md">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+              <span>Ordering for <strong className="text-white">Table {tableNumber}</strong> • Add dishes below & tap Cart</span>
             </div>
           )}
 

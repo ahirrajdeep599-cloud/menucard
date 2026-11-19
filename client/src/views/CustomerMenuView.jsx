@@ -15,7 +15,7 @@ import IsometricStorySection from '../components/IsometricStorySection';
 import { api } from '../utils/api';
 import defaultMenuData from '../data/defaultMenu.json';
 import { 
-  getLocalTableToken, 
+  getDeviceId,
   subscribeOrders,
   subscribeSessions
 } from '../utils/tableOrderingService';
@@ -65,47 +65,36 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
   const [showCartModal, setShowCartModal] = useState(false);
   const [showWaiterModal, setShowWaiterModal] = useState(false);
 
-  // Table Ordering Verification States
-  const [showVerificationModal, setShowVerificationModal] = useState(false);
+  // Table Ordering States
+  const [activeTableNumber, setActiveTableNumber] = useState(tableNumber ? String(tableNumber) : '');
   const [showTableCartDrawer, setShowTableCartDrawer] = useState(false);
-  const [isVerifiedTable, setIsVerifiedTable] = useState(false);
   const [tableOrders, setTableOrders] = useState([]);
 
   const menuContainerRef = useRef(null);
   const currencySymbol = data.settings?.currencySymbol || '₹';
 
-  // Check verified status for table
   useEffect(() => {
-    if (!tableNumber) {
-      setIsVerifiedTable(false);
-      return;
+    if (tableNumber) {
+      setActiveTableNumber(String(tableNumber));
     }
+  }, [tableNumber]);
 
-    const checkToken = () => {
-      const token = getLocalTableToken(tableNumber);
-      setIsVerifiedTable(Boolean(token));
-    };
-    checkToken();
-
-    // Listen to sessions to auto-lock if bill paid / code expired
-    const unsubSessions = subscribeSessions((sessions) => {
-      const sess = sessions[tableNumber];
-      if (sess && sess.status === 'expired') {
-        setIsVerifiedTable(false);
-      }
-    });
-
-    // Listen to live table orders
+  // Subscribe to live orders for this table or this customer device
+  useEffect(() => {
     const unsubOrders = subscribeOrders((allOrders) => {
-      const forThisTable = allOrders.filter(o => String(o.tableId) === String(tableNumber));
-      setTableOrders(forThisTable);
+      const devId = getDeviceId();
+      const relevant = allOrders.filter(o => {
+        if (activeTableNumber && String(o.tableId) === String(activeTableNumber)) return true;
+        if (o.deviceId === devId) return true;
+        return false;
+      });
+      setTableOrders(relevant);
     });
 
     return () => {
-      if (typeof unsubSessions === 'function') unsubSessions();
       if (typeof unsubOrders === 'function') unsubOrders();
     };
-  }, [tableNumber]);
+  }, [activeTableNumber]);
 
   // Persist customer dish selection locally
   useEffect(() => {
@@ -248,17 +237,9 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
     }));
   }, [data.categories, data.items]);
 
-  // Handle Cart Button click depending on whether table verified or general customer
+  // Handle Cart Button click: opens Table Cart Drawer directly
   const handleCartButtonClick = () => {
-    if (tableNumber) {
-      if (isVerifiedTable) {
-        setShowTableCartDrawer(true);
-      } else {
-        setShowVerificationModal(true);
-      }
-    } else {
-      setShowCartModal(true);
-    }
+    setShowTableCartDrawer(true);
   };
 
   return (
@@ -267,12 +248,10 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
         totalCartItems > 0 ? 'pb-24' : ''
       }`}
     >
-      {/* 1. Hero Showcase with Table Badge & Verification CTA */}
+      {/* 1. Hero Showcase with Table Badge & Menu CTA */}
       <HeroSection
         settings={data.settings}
-        tableNumber={tableNumber}
-        isVerifiedTable={isVerifiedTable}
-        onRequestOrder={() => setShowVerificationModal(true)}
+        tableNumber={tableNumber || activeTableNumber}
         onExploreClick={() => handleSelectCategory('ALL')}
       />
 
@@ -292,20 +271,18 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
         />
 
         {/* Live Table Order Tracking Status if Table has active orders */}
-        {tableNumber && tableOrders.length > 0 && (
+        {tableOrders.length > 0 && (
           <div className="max-w-5xl mx-auto px-3 sm:px-6 w-full">
             <OrderTrackingSheet
-              tableNumber={tableNumber}
+              tableNumber={activeTableNumber || tableNumber}
               orders={tableOrders}
               onAddMoreDishes={() => handleSelectCategory('ALL')}
             />
           </div>
         )}
 
-        {/* 5-Step Isometric Story Section explaining verified table ordering */}
-        {tableNumber && (
-          <IsometricStorySection />
-        )}
+        {/* 5-Step Story Section explaining table ordering */}
+        <IsometricStorySection />
 
         {/* Menu Cards Display */}
         <main className="max-w-5xl mx-auto px-3 sm:px-6 py-4 w-full">
@@ -457,71 +434,21 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
         />
       )}
 
-      {/* Table Verification Modal (Order Here Flow) */}
-      {tableNumber && (
-        <TableVerificationModal
-          tableNumber={tableNumber}
-          isOpen={showVerificationModal}
-          onClose={() => setShowVerificationModal(false)}
-          onVerified={() => {
-            setIsVerifiedTable(true);
-            setShowVerificationModal(false);
-            if (totalCartItems > 0) {
-              setShowTableCartDrawer(true);
-            }
-          }}
-        />
-      )}
-
-      {/* Verified Table Cart Drawer with Kitchen Submission */}
-      {tableNumber && (
-        <TableCartDrawer
-          isOpen={showTableCartDrawer}
-          onClose={() => setShowTableCartDrawer(false)}
-          tableNumber={tableNumber}
-          cartItems={cartItems}
-          onUpdateQuantity={handleUpdateQuantity}
-          onUpdateNotes={handleUpdateNotes}
-          onClearCart={handleClearCart}
-          onOrderPlaced={(newOrder) => {
-            setTableOrders(prev => [newOrder, ...prev]);
-          }}
-          menuItems={data.items || []}
-        />
-      )}
-
-      {/* General Show-to-Waiter Cart Drawer (when not on a specific table) */}
-      {!tableNumber && showCartModal && (
-        <CartModal
-          cartItems={cartItems}
-          totalItems={totalCartItems}
-          totalPrice={totalCartPrice}
-          currencySymbol={currencySymbol}
-          onUpdateQuantity={handleUpdateQuantity}
-          onRemoveItem={handleRemoveItem}
-          onClearCart={handleClearCart}
-          onClose={() => setShowCartModal(false)}
-          onShowToWaiter={() => {
-            setShowCartModal(false);
-            setShowWaiterModal(true);
-          }}
-        />
-      )}
-
-      {/* Full-Screen Show-to-Waiter Digital Slip */}
-      {!tableNumber && showWaiterModal && (
-        <WaiterOrderModal
-          cartItems={cartItems}
-          totalItems={totalCartItems}
-          totalPrice={totalCartPrice}
-          currencySymbol={currencySymbol}
-          settings={data.settings}
-          onBackToCart={() => {
-            setShowWaiterModal(false);
-            setShowCartModal(true);
-          }}
-        />
-      )}
+      {/* Unified Table Cart Drawer (Customer enters Table No. and sends order to waiter - ZERO PIN needed!) */}
+      <TableCartDrawer
+        isOpen={showTableCartDrawer}
+        onClose={() => setShowTableCartDrawer(false)}
+        tableNumber={activeTableNumber || tableNumber}
+        cartItems={cartItems}
+        onUpdateQuantity={handleUpdateQuantity}
+        onUpdateNotes={handleUpdateNotes}
+        onClearCart={handleClearCart}
+        onOrderPlaced={(newOrder) => {
+          if (newOrder?.tableId) setActiveTableNumber(String(newOrder.tableId));
+          setTableOrders(prev => [newOrder, ...prev]);
+        }}
+        menuItems={data.items || []}
+      />
     </div>
   );
 }

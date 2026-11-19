@@ -1,114 +1,97 @@
-# Dining Delight - Table Ordering, Security & Live Workflow System
+# Dining Delight - Table Ordering, Waiter Approval & Kitchen Dispatch Guide
 **Branch**: `feature/table-ordering-security`  
-**Status**: Completed & Verified Locally (No payment gateway added; Pay at Counter only; Netlify untouched)
+**Hosting**: Local Only (`http://localhost:5173/` / LAN Wi-Fi `http://10.198.90.98:5173/`)  
+**Payment**: Pay at Counter / Waiter Bill Only (No online payment gateways)
 
 ---
 
-## 1. Summary of Updates
+## 1. The Streamlined Order Workflow (Exact Process)
 
-### A. Badge Removal ("Rajkot's Best Various Menu Restaurant")
-- **Permanently Removed**: The badge `✨ Rajkot's Best Various Menu Restaurant` has been removed from `HeroSection.jsx` and does not exist in any file or bundle in `feature/table-ordering-security` or `main`.
-- **Why it was visible in live screenshots**: Your Netlify account reached its monthly build limit, which paused automatic deployments on Netlify. While git commit `510fd08` removed the badge from GitHub `main`, Netlify could not build the new version until the quota resets or a manual publish occurs. In local hosting, the badge is **100% gone**. Only `📍 Rajkot, Gujarat` remains.
-
----
-
-## 2. Table Verification & Live Flow (`/t/:tableId`)
-
-### A. Table Badge & Flow
-- When a customer visits `/t/1` to `/t/15`:
-  - A prominent `TABLE N` badge is shown in the hero section (`LOCKED` status until verified).
-  - Anyone can browse the digital menu freely.
-  - Adding dishes to the cart and placing orders is locked until the customer taps **"Order at Table N (Tap to Unlock)"**.
-
-### B. Waiter Verification Architecture
-1. **Request Order**: Customer taps "Order at Table N" ➔ creates an active session with a persistent `deviceId`.
-2. **Pulsing Wait Screen**: Customer sees a 2-minute live countdown waiting for floor waiter approval, with cancel and retry options.
-3. **Waiter Console (`/waiter`)**:
-   - Protected by 4-digit PIN (Default: `1122`).
-   - Live table floor grid colored by state:
-     - ⚪ **Grey**: Free
-     - 🟡 **Amber**: Requesting verification (plays alert chime via Web Audio API + vibration)
-     - 🟢 **Green**: Active verified session
-     - 🔵 **Blue**: Food ready for pickup
-     - 🔴 **Red**: Locked out / 3 wrong code attempts
-   - Waiter reviews the incoming request and clicks **ACCEPT** or **DENY**.
-4. **4-Digit Ephemeral Code**:
-   - On ACCEPT, a random 4-digit verification code is generated and displayed on the waiter's screen for 60 seconds with an animated countdown bar.
-   - The server/service stores only a **SHA-256 hash** of this code (`codeHash`).
-5. **Customer Number Pad**:
-   - Customer enters the 4-digit code using the custom on-screen touch keypad.
-   - On matching code, an animated **"YOU'RE IN!"** badge appears.
-   - Ordering is unlocked with a device-bound session token valid for 3 hours.
-
----
-
-## 3. Cart & Ordering (Local Pay-At-Counter Only)
-
-- **Drawer Bottom Sheet**: Slide-out cart with quantity steppers (`+` / `-`), dish notes (e.g., "no onion, extra spicy"), subtotal, 5% GST, and Grand Total.
-- **Pay at Counter**: In accordance with instructions, online payment gateways (Razorpay) have been omitted. Orders are placed directly to the kitchen with payment settled at the counter / table via the waiter.
-- **Server-Side Price Integrity**: Dish prices are verified and recalculated against the database catalog before order placement to prevent client-side tampering.
-- **Sequential Order Numbers**: Auto-incrementing `#1001`+ order numbering with live order tracking:
-  - `NEW` ➔ `COOKING` ➔ `READY` ➔ `SERVED`
-
----
-
-## 4. Kitchen Display System (`/kitchen`)
-
-- Protected by 4-digit PIN (Default: `3344`).
-- Designed for landscape/tablet screens in hot kitchen environments.
-- 3 Kanban Columns:
-  1. **NEW ORDERS**: Incoming orders with table badges, elapsed timer, and highlighted customer notes.
-  2. **COOKING**: Chef moves orders here when cooking begins.
-  3. **READY TO SERVE**: Audio ping + table notification when food is ready.
-- **15-Minute Alert**: Order timer turns red and pulses if an order exceeds 15 minutes of preparation time.
-- **Live Sold-Out Toggle**: Chefs can toggle dish availability (`In Stock` / `Sold Out`) in real-time.
-
----
-
-## 5. Owner Live Dashboard (`/admin` ➔ Floor Map & Tables)
-
-- **Header**: `🔒 DINING DELIGHT • N TABLES LIVE` with real-time occupied count, today's revenue, active orders, and average prep time.
-- **Table Manager**:
-  - Add and manage tables (Table 1 to N with seating capacity).
-  - Live QR code generator for `/t/<tableId>`.
-  - **"Download Standees (PDF)"**: Generates print-ready A4 table standees with high-resolution QR codes, table labels, and branding instructions using `jspdf`.
-- **Bill Settlement & Instant Expiry**:
-  - Clicking **"Mark Bill Paid"** marks the table bill complete, logs the session, instantly burns the active verification code with a red **EXPIRED** stamp animation, and resets the table for the next dining party.
-- **Staff Manager**:
-  - Manage floor waiters and kitchen staff accounts with custom 4-digit PINs.
-
----
-
-## 6. The 5 Security Protections
-
-1. **Shared Link Protection**: Sessions are cryptographic device-bound (`deviceId`). A link forwarded or shared to another customer requires its own waiter verification.
-2. **Code Guessing Lockout**: After 3 consecutive wrong code attempts, the device is locked out for 15 minutes with a rotated red `BLOCKED` stamp badge.
-3. **Photo of QR Protection**: The printed QR code contains only the base table URL (`/t/5`). The actual verification code is dynamic, one-time, generated by the waiter, and permanently expires when the bill is settled.
-4. **Public Wi-Fi & Transport Security**: Added security headers to `netlify.toml` (`X-Frame-Options: DENY`, `Strict-Transport-Security`, `Content-Security-Policy`, `X-Content-Type-Options: nosniff`). No plaintext passwords or tokens are leaked into URL parameters.
-5. **No Fake GPS Reliance**: Ordering relies strictly on real-world floor waiter verification and ephemeral code delivery rather than easily-spoofed browser GPS coordinates.
-
----
-
-## 7. Staff Default Credentials
-
-| Portal | URL | Default PIN / Password | Role |
-| :--- | :--- | :--- | :--- |
-| **Waiter Terminal** | `/waiter` | `1122` | Floor Waiter (Accept/Deny table requests, view codes) |
-| **Kitchen Display (KDS)** | `/kitchen` | `3344` | Kitchen Chef (Manage order stages, toggle sold out) |
-| **Admin Portal** | `/admin` | *Existing admin password* | Owner (Live Floor Map, Table QRs, PDF Download, Staff PINs) |
-
----
-
-## 8. Local Testing Instructions
-
-Run the client locally:
-```bash
-cd client
-npm run dev
+```
+[Customer on Phone]
+       │
+       ▼
+1. Browse Digital Menu & Tap (+) to Add Dishes to Cart
+       │
+       ▼
+2. Open Cart & Enter Table Number (e.g. Table 5)
+       │
+       ▼
+3. Tap "Send Order to Waiter" (Zero Customer PIN Needed!)
+       │
+       ▼  (Live Firestore Sync)
+[Waiter Console /waiter]
+       │
+       ▼
+4. Floor Waiter Receives Audio Chime & Clicks "APPROVE ORDER"
+       │
+       ├─────────────────────────────────────────┐
+       ▼                                         ▼
+[Customer Screen /t/5]                  [Kitchen KDS /kitchen]
+5. "Order Confirmed by Waiter!"         6. Order Appears in Kitchen Queue
+   (Clean status - No internal             Cooker prepares dishes on stove
+    cooking status shown to customer)            │
+                                                 ▼
+                                        7. Cooker cooks 1 item out of 2
+                                           Clicks "[Mark Cooked]" on that item
+                                                 │
+                                                 ▼ (Alert Chime + Vibration)
+                                        [Waiter Console /waiter]
+                                        8. "Pickup from cooker & give to Table 5: 1x Paneer Butter Masala"
+                                                 │
+                                                 ▼
+                                        9. Waiter serves hot dish to Table 5
+                                           Clicks "Delivered"
+                                                 │
+                                                 ▼
+                                        10. Customer finishes meal
+                                            Waiter marks "Bill Paid" in /waiter or Admin
 ```
 
-Test routes:
-- Customer Menu (Table 5): `http://localhost:5173/t/5`
-- Waiter Console: `http://localhost:5173/waiter`
-- Kitchen Display: `http://localhost:5173/kitchen`
-- Owner Admin Dashboard: `http://localhost:5173/admin`
+---
+
+## 2. Key Features Implemented
+
+### A. Customer Experience (Fast, Simple, No Friction)
+- **Free Browsing & Carting**: Customers can browse the full menu and add items to cart freely.
+- **Enter Table Number in Cart**: When opening the cart, customer specifies their table number (pre-filled if opened from table QR `/t/5`, with quick chips `T-1` to `T-8`).
+- **NO PIN for Customer**: Once customer taps *"Send Order to Waiter"*, **customer enters NO PIN at all**. Approval is handled directly by the floor waiter!
+- **Clean Customer Status (Cooking Status Hidden)**: In accordance with your request, customer tracking screen **does NOT show internal kitchen cooking details**. Instead, customer sees clean, reassuring progress:
+  - 🟡 **Order Sent! Waiting for Waiter Confirmation...**
+  - 🟢 **Order Confirmed by Waiter (#1001)**
+  - 🍽️ **Food Delivered to Table**
+
+### B. Waiter Console (`/waiter`)
+- **Login with Admin-Generated Passcode**: Waiters log into `/waiter` using the 4-digit code generated by the Admin in the portal.
+- **Orders Awaiting Approval**: Prominent notification queue displaying:
+  - Table Number, Order Number, Items, Special Notes, and Grand Total.
+  - Buttons: **`[APPROVE ORDER]`** and **`[Reject]`**.
+  - Clicking **`[APPROVE ORDER]`** immediately sends the order to the kitchen line and updates the customer's phone!
+- **Cooker-to-Waiter Pickup Alerts**:
+  - When cooker cooks an item (e.g. 1 dish from 2), Waiter Console plays an unmistakable 4-note chime + device vibration!
+  - Displays: **"Pickup from cooker and give to Table [X] customer: [Qty]x [Dish Name]"**.
+  - Waiter delivers the hot dish and taps **`[Delivered]`**.
+
+### C. Kitchen Display System (`/kitchen`)
+- **Chef PIN Login**: Protected by default PIN `3344`.
+- **Kanban Board**: `NEW ORDERS` ➔ `COOKING` ➔ `READY TO SERVE`.
+- **Per-Item "Mark Cooked" Button**: Cooker can mark individual dishes cooked (e.g. 1 item out of 2).
+- **Instant Waiter Notification**: As soon as cooker clicks Cooked, the floor waiter is alerted to pick up that specific hot dish immediately.
+- **Live Sold-Out Toggle**: Chefs can toggle dish availability (`In Stock` / `Sold Out`) in real-time.
+
+### D. Owner Admin Portal (`/admin`)
+- **Admin-Generated Waiter Passcode**: Inside *Staff Management*, Admin can view the active Waiter Passcode and click **"Generate New Code"** anytime.
+- **Live Floor Map**: `🔒 DINING DELIGHT • N TABLES LIVE` showing active orders, running bills, and table statuses.
+- **Table Manager & PDF Standees**: Generate table QR codes for `/t/<tableId>` and download printable A4 PDF sheets using `jspdf`.
+- **Mark Bill Paid**: Once customer pays, table resets for next dining party.
+
+---
+
+## 3. Staff Credentials
+
+| Portal | URL | Default PIN / Passcode | Role |
+| :--- | :--- | :--- | :--- |
+| **Customer Menu** | [http://localhost:5173/t/5](http://localhost:5173/t/5) | *None (Zero PIN for customer)* | Browse menu, enter table number in cart, place order |
+| **Waiter Console** | [http://localhost:5173/waiter](http://localhost:5173/waiter) | **`1122`** *(or Admin generated code)* | Approve orders, receive cooker pickup alerts, deliver dishes |
+| **Kitchen KDS** | [http://localhost:5173/kitchen](http://localhost:5173/kitchen) | **`3344`** | Cook dishes, mark individual items cooked for pickup |
+| **Admin Portal** | [http://localhost:5173/admin](http://localhost:5173/admin) | *Existing password* | Live Floor map, Generate Waiter codes, Table QR PDFs |

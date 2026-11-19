@@ -12,28 +12,28 @@ export default function IsometricStorySection() {
   const steps = [
     {
       num: '01',
-      title: 'Scan Table QR',
-      desc: 'Point your camera at the table standee to open the digital menu.'
+      title: 'Browse & Add Dishes',
+      desc: 'Explore the digital menu and tap (+) to add delicacies to your cart.'
     },
     {
       num: '02',
-      title: 'Tap "Order Here"',
-      desc: 'Send an instant notification to your dedicated floor waiter.'
+      title: 'Enter Table Number',
+      desc: 'Open cart, specify your table number, and tap "Send Order to Waiter".'
     },
     {
       num: '03',
       title: 'Waiter Approves',
-      desc: 'Waiter verifies your table presence and shares a 4-digit PIN.'
+      desc: 'Floor waiter approves your order directly. Zero PIN needed from you!'
     },
     {
       num: '04',
-      title: 'Enter 4-Digit Code',
-      desc: 'Unlock live kitchen ordering bound to your table and device.'
+      title: 'Cooker Prepares on Line',
+      desc: 'Kitchen chefs prepare each dish hot & fresh on the line.'
     },
     {
       num: '05',
-      title: 'Live Kitchen Tracking',
-      desc: 'Watch dishes move from Stove ➔ Plating ➔ Served at your table.'
+      title: 'Cooker-to-Waiter Delivery',
+      desc: 'Cooker marks cooked dishes; waiter delivers them hot to your table!'
     }
   ];
 

@@ -16,6 +16,7 @@ import {
   getOrders, 
   subscribeOrders, 
   updateOrderStatus,
+  markOrderItemCooked,
   getStaffList 
 } from '../utils/tableOrderingService';
 import { api } from '../utils/api';
@@ -30,6 +31,7 @@ export default function KitchenDisplay({ onBackToMenu }) {
   const [orders, setOrders] = useState([]);
   const [menuItems, setMenuItems] = useState([]);
   const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'inventory'
+  const [lastCookedAlert, setLastCookedAlert] = useState(null);
 
   // PIN Login
   const handleLogin = async (e) => {
@@ -78,6 +80,20 @@ export default function KitchenDisplay({ onBackToMenu }) {
 
   const handleMarkServed = async (orderId) => {
     await updateOrderStatus(orderId, 'SERVED');
+  };
+
+  // Cooker marks a single individual item as cooked
+  const handleMarkItemCooked = async (orderId, itemId, itemName, tableId) => {
+    await markOrderItemCooked(orderId, itemId);
+    setLastCookedAlert({
+      orderId,
+      itemName,
+      tableId,
+      time: Date.now()
+    });
+    setTimeout(() => {
+      setLastCookedAlert(prev => prev && prev.orderId === orderId && prev.itemName === itemName ? null : prev);
+    }, 4500);
   };
 
   // Toggle item availability live
@@ -163,79 +179,133 @@ export default function KitchenDisplay({ onBackToMenu }) {
     );
   };
 
-  const renderOrderCard = (order) => (
-    <div
-      key={order.id}
-      className="p-4 rounded-2xl bg-[#131826] border border-[#232A3D] space-y-3.5 shadow-md flex flex-col justify-between"
-    >
-      <div>
-        {/* Card Header: Table Badge + Order # + Timer */}
-        <div className="flex items-center justify-between pb-2 border-b border-[#232A3D]">
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-base font-black text-amber-300 px-2.5 py-0.5 rounded-lg bg-amber-500/20 border border-amber-500/30">
-              T-{order.tableId}
-            </span>
-            <span className="font-mono text-xs text-zinc-400 font-bold">
-              {order.orderNumber}
-            </span>
-          </div>
-          {renderElapsed(order.createdAt)}
-        </div>
+  const renderOrderCard = (order) => {
+    const totalItems = (order.items || []).length;
+    const cookedCount = (order.items || []).filter(i => i.status === 'READY' || i.status === 'SERVED').length;
+    const isAllCooked = totalItems > 0 && cookedCount === totalItems;
 
-        {/* Dish Items List */}
-        <div className="space-y-2 mt-3">
-          {order.items.map((it, idx) => (
-            <div key={idx} className="flex items-start justify-between text-xs sm:text-sm">
-              <div className="min-w-0 pr-2">
-                <div className="font-bold text-white flex items-center gap-1.5">
-                  <span className="text-amber-400 font-mono font-black">{it.quantity}x</span>
-                  <span>{it.name}</span>
-                </div>
-                {it.notes && (
-                  <p className="text-[11px] text-amber-300/90 font-medium italic pl-5 mt-0.5 bg-amber-500/10 p-1 rounded border-l-2 border-amber-400">
-                    "{it.notes}"
-                  </p>
-                )}
-              </div>
+    return (
+      <div
+        key={order.id}
+        className="p-4 rounded-2xl bg-[#131826] border border-[#232A3D] space-y-3.5 shadow-md flex flex-col justify-between"
+      >
+        <div>
+          {/* Card Header: Table Badge + Order # + Timer */}
+          <div className="flex items-center justify-between pb-2 border-b border-[#232A3D]">
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-base font-black text-amber-300 px-2.5 py-0.5 rounded-lg bg-amber-500/20 border border-amber-500/30">
+                T-{order.tableId}
+              </span>
+              <span className="font-mono text-xs text-zinc-400 font-bold">
+                {order.orderNumber}
+              </span>
             </div>
-          ))}
+            <div className="flex items-center gap-2">
+              <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded ${
+                isAllCooked ? 'bg-emerald-500/20 text-emerald-300' : 'bg-zinc-800 text-zinc-300'
+              }`}>
+                {cookedCount}/{totalItems} Cooked
+              </span>
+              {renderElapsed(order.createdAt)}
+            </div>
+          </div>
+
+          {/* Dish Items List with Individual Cooked Buttons */}
+          <div className="space-y-2 mt-3">
+            {order.items.map((it, idx) => {
+              const itemKey = it.itemId || it.id || idx;
+              const isCooked = it.status === 'READY' || it.status === 'SERVED';
+              const isServed = it.status === 'SERVED';
+
+              return (
+                <div 
+                  key={idx} 
+                  className={`p-2 rounded-xl transition-all border ${
+                    isServed 
+                      ? 'bg-emerald-950/20 border-emerald-500/30' 
+                      : isCooked 
+                        ? 'bg-[#2F5BFF]/15 border-[#2F5BFF]/40 shadow-sm' 
+                        : 'bg-[#0B0E17]/60 border-[#232A3D]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-bold text-white flex items-center gap-1.5 text-xs sm:text-sm">
+                        <span className="text-amber-400 font-mono font-black">{it.quantity}x</span>
+                        <span className={isCooked ? "line-through text-zinc-400" : "text-white"}>{it.name}</span>
+                      </div>
+                      {it.notes && (
+                        <p className="text-[11px] text-amber-300/90 font-medium italic pl-4 mt-0.5 bg-amber-500/10 p-1 rounded border-l-2 border-amber-400">
+                          "{it.notes}"
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Cooker Item Action Button */}
+                    <div>
+                      {isServed ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-500/20 px-2 py-1 rounded-lg border border-emerald-500/30">
+                          <CheckCircle2 className="w-3 h-3" />
+                          <span>Served</span>
+                        </span>
+                      ) : isCooked ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-black text-[#2F5BFF] bg-[#2F5BFF]/25 px-2.5 py-1 rounded-lg border border-[#2F5BFF]/50 animate-pulse">
+                          <Check className="w-3 h-3" />
+                          <span>Cooked! Waiter Alerted</span>
+                        </span>
+                      ) : (
+                        <button
+                          onClick={() => handleMarkItemCooked(order.id, itemKey, it.name, order.tableId)}
+                          className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 text-black font-extrabold text-[11px] flex items-center gap-1 shadow-md shadow-amber-500/20 cursor-pointer transition-all"
+                          title="Mark this single dish cooked and notify waiter to pick up"
+                        >
+                          <Flame className="w-3 h-3 text-black" />
+                          <span>Mark Cooked</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* CTA Action Buttons */}
+        <div className="pt-2 border-t border-[#232A3D] space-y-2">
+          {order.status === 'NEW' && (
+            <button
+              onClick={() => handleStartCooking(order.id)}
+              className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-lg active:scale-95 transition-all cursor-pointer"
+            >
+              <Flame className="w-4 h-4 text-black" />
+              <span>START COOKING ORDER</span>
+            </button>
+          )}
+
+          {order.status === 'COOKING' && (
+            <button
+              onClick={() => handleMarkReady(order.id)}
+              className="w-full py-2.5 rounded-xl bg-[#2F5BFF] hover:bg-[#254acc] text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-lg shadow-[#2F5BFF]/30 active:scale-95 transition-all cursor-pointer"
+            >
+              <Check className="w-4 h-4" />
+              <span>MARK ALL REMAINING READY</span>
+            </button>
+          )}
+
+          {order.status === 'READY' && (
+            <button
+              onClick={() => handleMarkServed(order.id)}
+              className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>Mark All Served (Archive)</span>
+            </button>
+          )}
         </div>
       </div>
-
-      {/* CTA Action Buttons */}
-      <div className="pt-2 border-t border-[#232A3D]">
-        {order.status === 'NEW' && (
-          <button
-            onClick={() => handleStartCooking(order.id)}
-            className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-lg active:scale-95 transition-all cursor-pointer"
-          >
-            <Flame className="w-4 h-4 text-black" />
-            <span>START COOKING</span>
-          </button>
-        )}
-
-        {order.status === 'COOKING' && (
-          <button
-            onClick={() => handleMarkReady(order.id)}
-            className="w-full py-2.5 rounded-xl bg-[#2F5BFF] hover:bg-[#254acc] text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-lg shadow-[#2F5BFF]/30 active:scale-95 transition-all cursor-pointer"
-          >
-            <Check className="w-4 h-4" />
-            <span>MARK READY (Notify Waiter)</span>
-          </button>
-        )}
-
-        {order.status === 'READY' && (
-          <button
-            onClick={() => handleMarkServed(order.id)}
-            className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-          >
-            <CheckCircle2 className="w-4 h-4" />
-            <span>Mark Served (Archive)</span>
-          </button>
-        )}
-      </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="min-h-screen bg-[#0B0E17] text-[#FFF1D0] flex flex-col">
@@ -290,6 +360,21 @@ export default function KitchenDisplay({ onBackToMenu }) {
 
       {/* Main Content Area */}
       <main className="max-w-7xl mx-auto w-full p-4 sm:p-6 flex-1">
+        {/* Toast Alert when single item is marked cooked */}
+        {lastCookedAlert && (
+          <div className="fixed bottom-5 right-5 z-50 bg-[#2F5BFF] text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 border border-white/20 animate-slide-up">
+            <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center font-bold text-lg">
+              🍲
+            </div>
+            <div>
+              <h4 className="font-bold text-[10px] uppercase tracking-wider text-white/80">Waiter Alert Sent!</h4>
+              <p className="text-xs font-semibold">
+                <strong className="text-amber-300">{lastCookedAlert.itemName}</strong> is cooked. Waiter alerted for Table {lastCookedAlert.tableId}.
+              </p>
+            </div>
+          </div>
+        )}
+
         {activeTab === 'orders' ? (
           /* Kanban Board: NEW | COOKING | READY */
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
