@@ -560,6 +560,19 @@ export async function createTableOrder({ tableId, items, paymentMethod = "counte
   }
 
   const orders = await getOrders();
+  const deviceId = getDeviceId();
+
+  // Security check: Prevent customer device from placing conflicting orders on multiple tables simultaneously
+  const conflictingOrder = orders.find(ord => 
+    ord.deviceId === deviceId && 
+    String(ord.tableId) !== cleanTableId && 
+    ord.status !== 'SERVED' && 
+    ord.status !== 'REJECTED' && 
+    ord.paymentStatus !== 'paid'
+  );
+  if (conflictingOrder) {
+    throw new Error(`Your device has active orders at Table ${conflictingOrder.tableId}. You cannot place orders for Table ${cleanTableId}.`);
+  }
   // Auto order number starting #1001
   const nextNumber = 1001 + orders.length;
   const orderId = `ORD-${Date.now().toString(36).toUpperCase()}`;

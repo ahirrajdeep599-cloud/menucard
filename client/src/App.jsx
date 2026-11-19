@@ -24,13 +24,30 @@ export default function App() {
       return { view: 'admin', tableNumber: null };
     }
 
-    // Check table route: /t/:tableId or hash #/t/:tableId
+    // Check table route: /t/:tableId or hash #/t/:tableId or query ?table=...
+    const urlParams = new URLSearchParams(window.location.search);
+    const queryTable = urlParams.get('table') || urlParams.get('t');
     const tableMatch = path.match(/\/t\/([0-9a-zA-Z_-]+)/) || hash.match(/#\/t\/([0-9a-zA-Z_-]+)/);
-    if (tableMatch) {
-      return { view: 'customer', tableNumber: tableMatch[1] };
+    const detectedTable = tableMatch ? tableMatch[1] : queryTable;
+
+    if (detectedTable) {
+      try {
+        sessionStorage.setItem('dd_active_table', detectedTable);
+        localStorage.setItem('dd_active_table', detectedTable);
+        // Clean URL immediately so address bar always shows the single clean restaurant URL (no /t/4)
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState({}, document.title, window.location.origin + '/');
+        }
+      } catch {}
+      return { view: 'customer', tableNumber: detectedTable };
     }
 
-    return { view: 'customer', tableNumber: null };
+    // Retrieve active table bound to this device/session if previously scanned
+    const savedTable = (typeof window !== 'undefined')
+      ? (sessionStorage.getItem('dd_active_table') || localStorage.getItem('dd_active_table'))
+      : null;
+
+    return { view: 'customer', tableNumber: savedTable || null };
   };
 
   const [routeState, setRouteState] = useState(parseCurrentRoute);

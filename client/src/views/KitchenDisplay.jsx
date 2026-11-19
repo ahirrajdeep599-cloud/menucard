@@ -74,12 +74,18 @@ export default function KitchenDisplay({ onBackToMenu }) {
     await updateOrderStatus(orderId, 'COOKING');
   };
 
-  const handleMarkReady = async (orderId) => {
-    await updateOrderStatus(orderId, 'READY');
-  };
-
-  const handleMarkServed = async (orderId) => {
-    await updateOrderStatus(orderId, 'SERVED');
+  // Cooker marks all remaining dishes in an order cooked and dispatches straight to waiter
+  const handleMarkAllReady = async (order) => {
+    await updateOrderStatus(order.id, 'READY');
+    setLastCookedAlert({
+      orderId: order.id,
+      itemName: `All items (${order.items?.length || 0} dishes)`,
+      tableId: order.tableId,
+      time: Date.now()
+    });
+    setTimeout(() => {
+      setLastCookedAlert(prev => prev && prev.orderId === order.id ? null : prev);
+    }, 4500);
   };
 
   // Cooker marks a single individual item as cooked
@@ -158,10 +164,9 @@ export default function KitchenDisplay({ onBackToMenu }) {
     );
   }
 
-  // Filter orders by column status
+  // Filter orders by column status: Cooker only manages active cooking
   const newOrders = orders.filter(o => o.status === 'NEW');
   const cookingOrders = orders.filter(o => o.status === 'COOKING');
-  const readyOrders = orders.filter(o => o.status === 'READY');
 
   const renderElapsed = (createdAt) => {
     const elapsedMinutes = Math.floor((Date.now() - createdAt) / 60000);
@@ -285,21 +290,11 @@ export default function KitchenDisplay({ onBackToMenu }) {
 
           {order.status === 'COOKING' && (
             <button
-              onClick={() => handleMarkReady(order.id)}
-              className="w-full py-2.5 rounded-xl bg-[#2F5BFF] hover:bg-[#254acc] text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-lg shadow-[#2F5BFF]/30 active:scale-95 transition-all cursor-pointer"
+              onClick={() => handleMarkAllReady(order)}
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer"
             >
               <Check className="w-4 h-4" />
-              <span>MARK ALL REMAINING READY</span>
-            </button>
-          )}
-
-          {order.status === 'READY' && (
-            <button
-              onClick={() => handleMarkServed(order.id)}
-              className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>Mark All Served (Archive)</span>
+              <span>ALL DISHES COOKED • DISPATCH TO WAITER</span>
             </button>
           )}
         </div>
@@ -322,7 +317,7 @@ export default function KitchenDisplay({ onBackToMenu }) {
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               </h1>
               <p className="text-[11px] text-zinc-400">
-                Live line order dispatch & dish availability controls
+                Marking dishes cooked sends live pickup alerts directly to floor waiter
               </p>
             </div>
           </div>
@@ -376,8 +371,8 @@ export default function KitchenDisplay({ onBackToMenu }) {
         )}
 
         {activeTab === 'orders' ? (
-          /* Kanban Board: NEW | COOKING | READY */
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          /* Kanban Board: 2 Columns Only - Active Kitchen Cooking Work */
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* 1. NEW ORDERS COLUMN */}
             <div className="space-y-3">
               <div className="flex items-center justify-between pb-2 border-b-2 border-amber-400/80">
@@ -403,7 +398,7 @@ export default function KitchenDisplay({ onBackToMenu }) {
               <div className="flex items-center justify-between pb-2 border-b-2 border-orange-500/80">
                 <h3 className="font-mono text-sm font-black text-orange-400 tracking-wider uppercase flex items-center gap-2">
                   <Flame className="w-4 h-4 text-orange-500" />
-                  <span>COOKING ({cookingOrders.length})</span>
+                  <span>COOKING ON STOVE ({cookingOrders.length})</span>
                 </h3>
               </div>
 
@@ -414,26 +409,6 @@ export default function KitchenDisplay({ onBackToMenu }) {
                   </div>
                 ) : (
                   cookingOrders.map(renderOrderCard)
-                )}
-              </div>
-            </div>
-
-            {/* 3. READY FOR WAITER COLUMN */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b-2 border-[#2F5BFF]">
-                <h3 className="font-mono text-sm font-black text-[#2F5BFF] tracking-wider uppercase flex items-center gap-2">
-                  <Check className="w-4 h-4" />
-                  <span>READY TO SERVE ({readyOrders.length})</span>
-                </h3>
-              </div>
-
-              <div className="space-y-4">
-                {readyOrders.length === 0 ? (
-                  <div className="p-8 text-center rounded-2xl bg-[#131826]/40 border border-dashed border-[#232A3D] text-zinc-500 text-xs">
-                    All dishes delivered
-                  </div>
-                ) : (
-                  readyOrders.map(renderOrderCard)
                 )}
               </div>
             </div>

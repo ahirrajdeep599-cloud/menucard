@@ -23,15 +23,16 @@ export default function TableCartDrawer({
   onOrderPlaced,
   menuItems = []
 }) {
-  const [selectedTable, setSelectedTable] = useState(tableNumber ? String(tableNumber) : '1');
+  const activeTable = tableNumber || (typeof window !== 'undefined' ? (sessionStorage.getItem('dd_active_table') || localStorage.getItem('dd_active_table')) : null);
+  const [selectedTable, setSelectedTable] = useState(activeTable ? String(activeTable) : '1');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (tableNumber) {
-      setSelectedTable(String(tableNumber));
+    if (activeTable) {
+      setSelectedTable(String(activeTable));
     }
-  }, [tableNumber]);
+  }, [activeTable]);
 
   if (!isOpen) return null;
 
@@ -42,9 +43,9 @@ export default function TableCartDrawer({
 
   const handlePlaceOrder = async () => {
     if (cartItems.length === 0) return;
-    const finalTable = String(selectedTable || "").trim();
+    const finalTable = String(activeTable || selectedTable || "").trim();
     if (!finalTable) {
-      setError("Please enter your Table Number before placing order.");
+      setError("Please specify your Table Number before placing order.");
       return;
     }
 
@@ -64,6 +65,12 @@ export default function TableCartDrawer({
         paymentMethod: "counter",
         menuItems
       });
+
+      // Bind active table to this session
+      try {
+        sessionStorage.setItem('dd_active_table', finalTable);
+        localStorage.setItem('dd_active_table', finalTable);
+      } catch {}
 
       onClearCart();
       onOrderPlaced(newOrder);
@@ -96,7 +103,7 @@ export default function TableCartDrawer({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="font-serif text-base sm:text-lg font-bold text-[#102F28]">
-                  Table {selectedTable || '...'} Order
+                  Table {activeTable || selectedTable || '...'} Order
                 </h3>
                 <span className="text-[10px] bg-[#EAF0EB] text-[#173F35] px-2 py-0.5 rounded-full font-bold">
                   Direct Order
@@ -116,46 +123,68 @@ export default function TableCartDrawer({
           </button>
         </div>
 
-        {/* Enter Table Number Card */}
-        <div className="px-5 py-3 bg-[#F8F7F2] border-b border-[#E2E6E2] space-y-2">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-semibold text-[#102F28] flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-[#173F35]" />
-              <span>Select Your Table Number:</span>
-            </label>
-            <span className="text-xs font-bold text-[#173F35]">
-              Table {selectedTable || '?'}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <input
-              type="number"
-              min="1"
-              max="50"
-              value={selectedTable}
-              onChange={(e) => setSelectedTable(e.target.value)}
-              placeholder="e.g. 5"
-              className="w-18 px-3 py-1.5 rounded-xl bg-white border border-[#E2E6E2] text-[#173F35] text-center font-bold text-sm focus:outline-none focus:border-[#173F35]"
-            />
-            {/* Quick Table Buttons */}
-            <div className="flex items-center gap-1.5 overflow-x-auto py-1 scrollbar-none flex-1">
-              {['1', '2', '3', '4', '5', '6', '7', '8'].map((tNum) => (
-                <button
-                  key={tNum}
-                  type="button"
-                  onClick={() => setSelectedTable(tNum)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex-shrink-0 ${
-                    selectedTable === tNum
-                      ? 'bg-[#173F35] text-white shadow-xs'
-                      : 'bg-white text-[#5A655E] hover:text-[#102F28] border border-[#E2E6E2]'
-                  }`}
-                >
-                  T-{tNum}
-                </button>
-              ))}
+        {/* Table Number Display / Selection Card */}
+        <div className="px-5 py-3 bg-[#F8F7F2] border-b border-[#E2E6E2]">
+          {activeTable ? (
+            <div className="flex items-center justify-between p-3 rounded-2xl bg-white border border-[#E2E6E2] shadow-xs">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-[#EAF0EB] text-[#173F35] flex items-center justify-center font-bold text-xs">
+                  <MapPin className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="font-serif font-black text-sm text-[#102F28] flex items-center gap-1.5">
+                    <span>Table {activeTable}</span>
+                  </h4>
+                  <p className="text-[10px] text-[#5A655E]">
+                    Order will be served directly to Table {activeTable}
+                  </p>
+                </div>
+              </div>
+              <span className="text-[11px] font-bold text-[#173F35] bg-[#EAF0EB] px-2.5 py-1 rounded-lg border border-[#8FA99A]/40 flex items-center gap-1">
+                <span>🔒 Locked</span>
+              </span>
             </div>
-          </div>
+          ) : (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-[#102F28] flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-[#173F35]" />
+                  <span>Select Your Table Number:</span>
+                </label>
+                <span className="text-xs font-bold text-[#173F35]">
+                  Table {selectedTable || '?'}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min="1"
+                  max="50"
+                  value={selectedTable}
+                  onChange={(e) => setSelectedTable(e.target.value)}
+                  placeholder="e.g. 4"
+                  className="w-18 px-3 py-1.5 rounded-xl bg-white border border-[#E2E6E2] text-[#173F35] text-center font-bold text-sm focus:outline-none focus:border-[#173F35]"
+                />
+                <div className="flex items-center gap-1.5 overflow-x-auto py-1 scrollbar-none flex-1">
+                  {['1', '2', '3', '4', '5', '6', '7', '8'].map((tNum) => (
+                    <button
+                      key={tNum}
+                      type="button"
+                      onClick={() => setSelectedTable(tNum)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex-shrink-0 ${
+                        selectedTable === tNum
+                          ? 'bg-[#173F35] text-white shadow-xs'
+                          : 'bg-white text-[#5A655E] hover:text-[#102F28] border border-[#E2E6E2]'
+                      }`}
+                    >
+                      T-{tNum}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Cart Dishes List */}
