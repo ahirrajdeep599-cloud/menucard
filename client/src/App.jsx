@@ -2,25 +2,44 @@ import React, { useState, useEffect } from 'react';
 import CustomerMenuView from './views/CustomerMenuView';
 import AdminDashboard from './admin/AdminDashboard';
 import AdminLogin from './admin/AdminLogin';
+import WaiterConsole from './views/WaiterConsole';
+import KitchenDisplay from './views/KitchenDisplay';
 import { api } from './utils/api';
 
 export default function App() {
-  // View mode: 'customer' or 'admin'
-  const [view, setView] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const path = window.location.pathname;
-      const hash = window.location.hash;
-      if (path.includes('/admin') || hash.includes('admin')) {
-        return 'admin';
-      }
+  // Parse route: 'customer' | 'admin' | 'waiter' | 'kitchen' | 'table'
+  const parseCurrentRoute = () => {
+    if (typeof window === 'undefined') return { view: 'customer', tableNumber: null };
+
+    const path = window.location.pathname;
+    const hash = window.location.hash;
+
+    if (path.startsWith('/waiter') || hash.includes('waiter')) {
+      return { view: 'waiter', tableNumber: null };
     }
-    return 'customer';
-  });
+    if (path.startsWith('/kitchen') || hash.includes('kitchen')) {
+      return { view: 'kitchen', tableNumber: null };
+    }
+    if (path.includes('/admin') || hash.includes('admin')) {
+      return { view: 'admin', tableNumber: null };
+    }
+
+    // Check table route: /t/:tableId or hash #/t/:tableId
+    const tableMatch = path.match(/\/t\/([0-9a-zA-Z_-]+)/) || hash.match(/#\/t\/([0-9a-zA-Z_-]+)/);
+    if (tableMatch) {
+      return { view: 'customer', tableNumber: tableMatch[1] };
+    }
+
+    return { view: 'customer', tableNumber: null };
+  };
+
+  const [routeState, setRouteState] = useState(parseCurrentRoute);
+  const { view, tableNumber } = routeState;
 
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
 
-  // Check authentication session via server-side HttpOnly cookie or local session
+  // Check authentication session for Owner Admin
   useEffect(() => {
     const checkSession = async () => {
       if (view !== 'admin') {
@@ -30,7 +49,6 @@ export default function App() {
 
       setCheckingAuth(true);
 
-      // Check local session flag first
       if (typeof window !== 'undefined' && localStorage.getItem('dd_admin_auth') === 'true') {
         setIsAuthenticated(true);
         setCheckingAuth(false);
@@ -61,16 +79,10 @@ export default function App() {
     setIsAuthenticated(false);
   };
 
-  // Listen to hash / popstate changes
+  // Listen to browser navigation changes
   useEffect(() => {
     const handleLocationChange = () => {
-      const path = window.location.pathname;
-      const hash = window.location.hash;
-      if (path.includes('/admin') || hash.includes('admin')) {
-        setView('admin');
-      } else {
-        setView('customer');
-      }
+      setRouteState(parseCurrentRoute());
     };
 
     window.addEventListener('popstate', handleLocationChange);
@@ -81,7 +93,7 @@ export default function App() {
     };
   }, []);
 
-  // Ensure Admin pages are never indexed by robots and do not carry preview image
+  // Set document title & metadata based on active view
   useEffect(() => {
     let robotsMeta = document.querySelector('meta[name="robots"]');
     if (!robotsMeta) {
@@ -90,33 +102,49 @@ export default function App() {
       document.head.appendChild(robotsMeta);
     }
 
-    const ogImageMeta = document.querySelector('meta[property="og:image"]');
-    const twitterImageMeta = document.querySelector('meta[name="twitter:image"]');
-
     if (view === 'admin') {
       document.title = 'Dining Delight | Admin Portal';
       robotsMeta.content = 'noindex, nofollow';
-      if (ogImageMeta) ogImageMeta.setAttribute('content', '');
-      if (twitterImageMeta) twitterImageMeta.setAttribute('content', '');
+    } else if (view === 'waiter') {
+      document.title = 'Dining Delight | Waiter Console';
+      robotsMeta.content = 'noindex, nofollow';
+    } else if (view === 'kitchen') {
+      document.title = 'Dining Delight | Kitchen Display (KDS)';
+      robotsMeta.content = 'noindex, nofollow';
+    } else if (tableNumber) {
+      document.title = `Table ${tableNumber} • Dining Delight Digital Menu`;
+      robotsMeta.content = 'noindex, nofollow';
     } else {
       document.title = 'Dining Delight Multicuisine Restaurant | 100% Pure Veg Menu';
       robotsMeta.content = 'index, follow';
-      if (ogImageMeta) ogImageMeta.setAttribute('content', 'https://diningdelightmulticusine.netlify.app/og-image.jpg');
-      if (twitterImageMeta) twitterImageMeta.setAttribute('content', 'https://diningdelightmulticusine.netlify.app/og-image.jpg');
     }
-  }, [view]);
+  }, [view, tableNumber]);
 
   const navigateToAdmin = () => {
     window.history.pushState(null, '', '#admin');
-    setView('admin');
+    setRouteState({ view: 'admin', tableNumber: null });
   };
 
   const navigateToCustomer = () => {
     window.history.pushState(null, '', '/');
-    setView('customer');
+    setRouteState({ view: 'customer', tableNumber: null });
   };
 
-  // If on Admin View:
+  // 1. WAITER CONSOLE ROUTE (/waiter)
+  if (view === 'waiter') {
+    return (
+      <WaiterConsole onBackToMenu={navigateToCustomer} />
+    );
+  }
+
+  // 2. KITCHEN DISPLAY ROUTE (/kitchen)
+  if (view === 'kitchen') {
+    return (
+      <KitchenDisplay onBackToMenu={navigateToCustomer} />
+    );
+  }
+
+  // 3. OWNER ADMIN VIEW (/admin or #admin)
   if (view === 'admin') {
     if (checkingAuth) {
       return (
@@ -146,10 +174,11 @@ export default function App() {
     );
   }
 
-  // Otherwise, default Customer Digital Menu
+  // 4. CUSTOMER MENU (Normal or Table Specific /t/:tableId)
   return (
     <CustomerMenuView
       onNavigateAdmin={navigateToAdmin}
+      tableNumber={tableNumber}
     />
   );
 }

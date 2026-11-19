@@ -3,6 +3,9 @@ import { api } from '../utils/api';
 import defaultMenuData from '../data/defaultMenu.json';
 import CategoryManager from './CategoryManager';
 import ItemModal from './ItemModal';
+import TableManager from './TableManager';
+import FloorLiveDashboard from './FloorLiveDashboard';
+import StaffManager from './StaffManager';
 
 import {
   Utensils,
@@ -14,7 +17,10 @@ import {
   Trash2,
   Eye,
   Download,
-  AlertCircle
+  AlertCircle,
+  Building2,
+  QrCode,
+  Users
 } from 'lucide-react';
 
 export default function AdminDashboard({ onLogout, onViewCustomerMenu }) {
@@ -22,8 +28,8 @@ export default function AdminDashboard({ onLogout, onViewCustomerMenu }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  // Tabs: 'dishes' | 'categories' ONLY (Simplified as requested)
-  const [activeTab, setActiveTab] = useState('dishes');
+  // Tabs: 'floor' | 'tables' | 'staff' | 'dishes' | 'categories'
+  const [activeTab, setActiveTab] = useState('floor');
 
   // Search & filter for dishes tab
   const [dishSearch, setDishSearch] = useState('');
@@ -49,7 +55,7 @@ export default function AdminDashboard({ onLogout, onViewCustomerMenu }) {
   useEffect(() => {
     fetchMenuData();
 
-    // Real-time Cloud Sync: Updates instantly when any device changes dishes or categories
+    // Real-time Cloud Sync
     const unsubscribe = api.subscribeMenu((updatedMenu) => {
       if (updatedMenu && Array.isArray(updatedMenu.items) && updatedMenu.items.length > 0) {
         setData(updatedMenu);
@@ -98,16 +104,6 @@ export default function AdminDashboard({ onLogout, onViewCustomerMenu }) {
     });
   };
 
-  const handleLogout = async () => {
-    try {
-      await api.logout();
-    } catch (e) {
-      // ignore
-    } finally {
-      onLogout();
-    }
-  };
-
   // Filtered dishes for the 'dishes' tab
   const filteredDishes = (data.items || []).filter(item => {
     const matchesCat = dishCatFilter === 'ALL' || item.categoryId === dishCatFilter;
@@ -122,6 +118,9 @@ export default function AdminDashboard({ onLogout, onViewCustomerMenu }) {
   };
 
   const navItems = [
+    { id: 'floor', label: 'Live Floor Map', icon: Building2 },
+    { id: 'tables', label: 'Tables & QRs', icon: QrCode },
+    { id: 'staff', label: 'Staff PINs', icon: Users },
     { id: 'dishes', label: 'Dishes & Photos', icon: Utensils },
     { id: 'categories', label: 'Categories', icon: Layers },
   ];
@@ -139,13 +138,32 @@ export default function AdminDashboard({ onLogout, onViewCustomerMenu }) {
               <span>Dining Delight Admin</span>
             </h1>
             <p className="text-[10px] text-zinc-400">
-              Manage Dishes, Live Prices & Photos
+              Tables, Live Floor, KDS & Menu Controls
             </p>
           </div>
         </div>
 
         {/* Action Controls */}
         <div className="flex items-center gap-2">
+          {/* Quick Terminal Links */}
+          <a
+            href="/waiter"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#2F5BFF]/20 hover:bg-[#2F5BFF]/30 text-[#2F5BFF] hover:text-white border border-[#2F5BFF]/40 text-xs font-bold transition-colors cursor-pointer"
+          >
+            <span>/waiter</span>
+          </a>
+
+          <a
+            href="/kitchen"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 hover:text-white border border-amber-500/40 text-xs font-bold transition-colors cursor-pointer"
+          >
+            <span>/kitchen</span>
+          </a>
+
           {/* Download JSON Menu Backup */}
           <button
             onClick={() => api.downloadOfflineJson()}
@@ -167,9 +185,8 @@ export default function AdminDashboard({ onLogout, onViewCustomerMenu }) {
 
           {/* Logout */}
           <button
-            onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/60 text-rose-300 text-xs font-medium border border-rose-800/60 transition-colors cursor-pointer"
-            title="Logout"
+            onClick={onLogout}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 text-xs font-medium border border-rose-800/50 transition-colors cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Logout</span>
@@ -177,143 +194,138 @@ export default function AdminDashboard({ onLogout, onViewCustomerMenu }) {
         </div>
       </header>
 
-      {/* Sticky Quick Tab Bar (Always Visible on Mobile & Desktop) */}
-      <div className="sticky top-[53px] sm:top-[57px] z-30 bg-[#08090d]/95 backdrop-blur-md px-4 sm:px-6 py-2 border-b border-zinc-800 flex items-center gap-2">
-        {navItems.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-                isActive
-                  ? 'bg-amber-500 text-black shadow-glow-gold font-bold'
-                  : 'bg-zinc-900/90 text-zinc-400 hover:text-white border border-zinc-800'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      {/* Main Container */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 w-full flex-1">
+        {/* Desktop Tab Switcher */}
+        <div className="flex items-center gap-2 mb-6 border-b border-zinc-800 pb-3 overflow-x-auto">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                  isActive
+                    ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40 shadow-sm'
+                    : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
 
-      {/* 2. Main Content Body */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 w-full flex-1 pb-24 md:pb-8">
+        {/* TAB: LIVE FLOOR MAP */}
+        {activeTab === 'floor' && (
+          <FloorLiveDashboard />
+        )}
 
-        {/* TAB 1: DISHES (Add, Edit, Photo, Price, Availability) */}
+        {/* TAB: TABLES & QR */}
+        {activeTab === 'tables' && (
+          <TableManager />
+        )}
+
+        {/* TAB: STAFF ROLES & PINS */}
+        {activeTab === 'staff' && (
+          <StaffManager />
+        )}
+
+        {/* TAB: DISHES & PHOTOS */}
         {activeTab === 'dishes' && (
-          <div className="space-y-4">
-            {/* Action Bar */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 rounded-2xl glass-panel border border-zinc-800">
-              {/* Search & Category Filter */}
-              <div className="flex items-center gap-2 flex-1">
-                <div className="relative flex-1">
-                  <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={dishSearch}
-                    onChange={(e) => setDishSearch(e.target.value)}
-                    placeholder="Search dish by name..."
-                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-100 focus:outline-none focus:border-amber-500"
-                  />
-                </div>
-
-                <select
-                  value={dishCatFilter}
-                  onChange={(e) => setDishCatFilter(e.target.value)}
-                  className="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-200 focus:outline-none focus:border-amber-500"
-                >
-                  <option value="ALL">All Categories</option>
-                  {(data.categories || []).map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-bold font-serif text-zinc-100 flex items-center gap-2">
+                  <Utensils className="w-6 h-6 text-amber-400" />
+                  <span>Menu Dishes ({data.items?.length || 0})</span>
+                </h2>
+                <p className="text-xs sm:text-sm text-zinc-400 mt-1">
+                  Manage food items, upload real dish photos, and set availability.
+                </p>
               </div>
 
-              {/* Add Dish Button */}
               <button
                 onClick={handleOpenAddModal}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-bold text-xs sm:text-sm shadow-glow-gold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-extrabold text-xs sm:text-sm shadow-lg shadow-amber-500/20 flex items-center gap-2 cursor-pointer active:scale-95 transition-all self-start sm:self-auto"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4 stroke-[3]" />
                 <span>Add New Dish</span>
               </button>
             </div>
 
-            {/* Quick Stats */}
-            <div className="grid grid-cols-3 gap-3">
-              <div className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 text-center">
-                <span className="text-xs text-zinc-400 block">Total Dishes</span>
-                <span className="font-serif text-xl font-bold text-amber-200">
-                  {(data.items || []).length}
-                </span>
+            {/* Search & Category Filter Controls */}
+            <div className="p-3 sm:p-4 rounded-2xl bg-[#0c0d12] border border-zinc-800 flex flex-col sm:flex-row items-center gap-3">
+              <div className="relative flex-1 w-full">
+                <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={dishSearch}
+                  onChange={(e) => setDishSearch(e.target.value)}
+                  placeholder="Search dishes by name..."
+                  className="w-full pl-10 pr-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-amber-400"
+                />
               </div>
-              <div className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 text-center">
-                <span className="text-xs text-zinc-400 block">Categories</span>
-                <span className="font-serif text-xl font-bold text-amber-200">
-                  {(data.categories || []).length}
-                </span>
-              </div>
-              <div className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 text-center">
-                <span className="text-xs text-zinc-400 block">Sold Out</span>
-                <span className="font-serif text-xl font-bold text-rose-400">
-                  {(data.items || []).filter(i => !i.isAvailable).length}
-                </span>
-              </div>
+
+              <select
+                value={dishCatFilter}
+                onChange={(e) => setDishCatFilter(e.target.value)}
+                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-zinc-200 focus:outline-none focus:border-amber-400"
+              >
+                <option value="ALL">All Categories</option>
+                {(data.categories || []).map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
             </div>
 
             {/* Dishes Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
               {filteredDishes.map((item) => (
                 <div
                   key={item.id}
-                  className="rounded-2xl glass-panel border border-zinc-800 hover:border-zinc-700 transition-all p-3.5 flex flex-col justify-between"
+                  className="p-3 sm:p-4 rounded-2xl bg-[#0c0d12] border border-zinc-800 hover:border-zinc-700 transition-all flex flex-col justify-between group"
                 >
-                  <div>
-                    {/* Top image & badge */}
-                    <div className="relative w-full h-36 rounded-xl overflow-hidden bg-zinc-900 mb-3">
-                      <img
-                        src={item.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80'}
-                        alt={item.name}
-                        className="w-full h-full object-cover"
-                        onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80'; }}
-                      />
-                      <div className="absolute top-2 left-2">
-                        <span className="veg-indicator" />
-                      </div>
+                  <div className="space-y-3">
+                    <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-zinc-900 border border-zinc-800 flex items-center justify-center">
+                      {item.imageUrl ? (
+                        <img
+                          src={item.imageUrl}
+                          alt={item.name}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                      ) : (
+                        <div className="text-zinc-600 flex flex-col items-center gap-1">
+                          <Utensils className="w-6 h-6" />
+                          <span className="text-[10px]">No Photo</span>
+                        </div>
+                      )}
 
                       {!item.isAvailable && (
-                        <div className="absolute inset-0 bg-black/75 backdrop-blur-[2px] flex items-center justify-center">
-                          <span className="px-2 py-0.5 rounded bg-rose-950 text-rose-300 text-xs font-bold uppercase border border-rose-500/50">
-                            Sold Out
-                          </span>
-                        </div>
+                        <span className="absolute inset-0 bg-black/75 flex items-center justify-center text-xs font-bold text-rose-300 uppercase tracking-wider">
+                          Sold Out
+                        </span>
                       )}
                     </div>
 
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h4 className="font-bold text-sm text-zinc-100 leading-snug">
-                          {item.name}
-                        </h4>
-                        <span className="text-[11px] text-amber-400/80 font-medium">
-                          {getCategoryName(item.categoryId)}
-                        </span>
+                    <div>
+                      <div className="flex items-center justify-between text-[11px] text-zinc-400">
+                        <span className="truncate max-w-[150px]">{getCategoryName(item.categoryId)}</span>
+                        {item.isBestseller && (
+                          <span className="text-amber-400 font-bold">Chef's Special</span>
+                        )}
                       </div>
-                      <span className="text-base font-extrabold text-amber-300">
-                        ₹{item.price}
-                      </span>
+                      <h3 className="font-bold text-sm text-zinc-100 mt-0.5 line-clamp-1">{item.name}</h3>
                     </div>
                   </div>
 
-                  {/* Action Buttons */}
-                  <div className="mt-3.5 pt-3 border-t border-zinc-800 flex items-center justify-between">
-                    <span className="text-[11px] text-zinc-500">
-                      {item.isAvailable ? '🟢 In Stock' : '🔴 Sold Out'}
+                  <div className="mt-4 pt-3 border-t border-zinc-800/80 flex items-center justify-between">
+                    <span className="font-serif text-base font-bold text-amber-400">
+                      ₹{item.price}
                     </span>
 
                     <div className="flex items-center gap-1.5">
@@ -340,7 +352,7 @@ export default function AdminDashboard({ onLogout, onViewCustomerMenu }) {
           </div>
         )}
 
-        {/* TAB 2: CATEGORIES */}
+        {/* TAB: CATEGORIES */}
         {activeTab === 'categories' && (
           <CategoryManager
             categories={data.categories}
@@ -361,34 +373,22 @@ export default function AdminDashboard({ onLogout, onViewCustomerMenu }) {
       )}
 
       {/* Mobile Bottom Quick Switcher */}
-      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#090a0f]/95 backdrop-blur-xl border-t border-zinc-800 px-4 py-2 flex items-center justify-around">
-        <button
-          onClick={() => setActiveTab('dishes')}
-          className={`flex flex-col items-center gap-1 py-1 px-3 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
-            activeTab === 'dishes' ? 'text-amber-400 font-bold' : 'text-zinc-400 hover:text-zinc-200'
-          }`}
-        >
-          <Utensils className="w-4 h-4" />
-          <span>Dishes</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('categories')}
-          className={`flex flex-col items-center gap-1 py-1 px-3 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
-            activeTab === 'categories' ? 'text-amber-400 font-bold' : 'text-zinc-400 hover:text-zinc-200'
-          }`}
-        >
-          <Layers className="w-4 h-4" />
-          <span>Categories</span>
-        </button>
-
-        <button
-          onClick={onViewCustomerMenu}
-          className="flex flex-col items-center gap-1 py-1 px-3 rounded-xl text-xs font-semibold text-zinc-400 hover:text-amber-300 cursor-pointer transition-colors"
-        >
-          <Eye className="w-4 h-4 text-amber-400" />
-          <span>View Menu</span>
-        </button>
+      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#090a0f]/95 backdrop-blur-xl border-t border-zinc-800 px-2 py-2 flex items-center justify-around text-[10px]">
+        {navItems.map(item => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id)}
+              className={`flex flex-col items-center gap-0.5 py-1 px-2 rounded-xl font-semibold cursor-pointer transition-colors ${
+                activeTab === item.id ? 'text-amber-400 font-bold' : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span>{item.label.split(' ')[0]}</span>
+            </button>
+          );
+        })}
       </nav>
     </div>
   );

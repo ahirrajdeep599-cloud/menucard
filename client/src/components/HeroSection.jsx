@@ -1,9 +1,9 @@
 import React from 'react';
-import { Phone, MessageCircle, MapPin, ChevronDown, Clock, Sparkles, Star } from 'lucide-react';
+import { Phone, MessageCircle, MapPin, ChevronDown, Clock, Sparkles, Star, Lock } from 'lucide-react';
 
 const OFFICIAL_GOOGLE_REVIEW_URL = "https://reviews.to/dining-delight";
 
-export default function HeroSection({ settings, onExploreClick }) {
+export default function HeroSection({ settings, onExploreClick, tableNumber, isVerifiedTable, onRequestOrder }) {
   const {
     hotelName = "Dining Delight Multicuisine Restaurant",
     tagline = "100% Pure Vegetarian Fine Dining & Exquisite Flavors",
@@ -26,7 +26,7 @@ export default function HeroSection({ settings, onExploreClick }) {
     : OFFICIAL_GOOGLE_REVIEW_URL;
 
   return (
-    <section className="relative w-full overflow-hidden min-h-[78vh] md:min-h-[85vh] flex flex-col justify-between bg-[#090909]">
+    <section className="relative w-full overflow-hidden min-h-[78vh] md:min-h-[85vh] flex flex-col justify-between bg-[#0B0E17]">
       {/* Exact Preserved Original Restaurant Background Image with Subtle Readability Overlays */}
       <div
         className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-[1.02] transition-transform duration-1000 ease-out will-change-transform"
@@ -34,18 +34,35 @@ export default function HeroSection({ settings, onExploreClick }) {
           backgroundImage: `url(${bgImageSrc})`
         }}
       >
-        {/* Multi-layer Dark Charcoal & Champagne Vignette */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#090909]/85 via-[#090909]/50 to-[#090909]" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(217,173,82,0.12)_0%,transparent_65%)] pointer-events-none" />
+        {/* Multi-layer Dark Slate & Electric Vignette */}
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0B0E17]/90 via-[#0B0E17]/60 to-[#0B0E17]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(47,91,255,0.14)_0%,transparent_70%)] pointer-events-none" />
       </div>
 
       {/* Top Navigation Pill Bar */}
       <header className="relative z-10 pt-4 px-3 sm:px-6 max-w-6xl w-full mx-auto flex items-center justify-between flex-wrap gap-2">
-        {/* Opening Hours Badge */}
-        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#151515]/80 backdrop-blur-md border border-[#D9AD52]/25 text-[11px] sm:text-xs font-medium text-[#FFF1D0] shadow-lg">
-          <Clock className="w-3.5 h-3.5 text-[#FFB91F] flex-shrink-0" />
-          <span className="truncate max-w-[200px] sm:max-w-none">{openingHours}</span>
-        </div>
+        {/* Table Badge Callout if Opened from Table QR */}
+        {tableNumber ? (
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#2F5BFF]/25 backdrop-blur-md border border-[#2F5BFF]/50 text-xs sm:text-sm font-mono font-black text-white shadow-[0_0_20px_rgba(47,91,255,0.3)]">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span>TABLE {tableNumber}</span>
+            {isVerifiedTable ? (
+              <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded font-sans font-bold">
+                VERIFIED
+              </span>
+            ) : (
+              <span className="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded font-sans font-bold">
+                LOCKED
+              </span>
+            )}
+          </div>
+        ) : (
+          /* Opening Hours Badge */
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#131826]/85 backdrop-blur-md border border-[#232A3D] text-[11px] sm:text-xs font-medium text-zinc-300 shadow-lg">
+            <Clock className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
+            <span className="truncate max-w-[200px] sm:max-w-none">{openingHours}</span>
+          </div>
+        )}
 
         <div className="flex items-center gap-2 ml-auto">
           {/* Top Header Review Quick Link */}
@@ -54,11 +71,11 @@ export default function HeroSection({ settings, onExploreClick }) {
             target="_blank"
             rel="noopener noreferrer"
             title="Review Dining Delight on Google (4.9 ★)"
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-gradient-to-r from-[#D9AD52]/25 to-[#FFB91F]/20 hover:from-[#D9AD52]/40 hover:to-[#FFB91F]/35 backdrop-blur-md border border-[#FFB91F]/50 text-[11px] sm:text-xs font-bold text-[#FFF1D0] shadow-lg active:scale-95 transition-all cursor-pointer"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-500/20 to-amber-600/15 hover:from-amber-500/35 hover:to-amber-600/30 backdrop-blur-md border border-amber-500/40 text-[11px] sm:text-xs font-bold text-white shadow-lg active:scale-95 transition-all cursor-pointer"
           >
-            <Star className="w-3.5 h-3.5 text-[#FFB91F] fill-[#FFB91F]" />
+            <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
             <span>Review</span>
-            <span className="text-[#FFB91F] font-black">{googleRating} ★</span>
+            <span className="text-amber-400 font-black">{googleRating} ★</span>
           </a>
 
           {/* 100% PURE VEG HIGHLIGHT */}
@@ -71,18 +88,18 @@ export default function HeroSection({ settings, onExploreClick }) {
 
       {/* Center Floating 3D Glass Restaurant Showcase */}
       <div className="relative z-10 px-3 sm:px-6 py-6 sm:py-10 flex flex-col items-center justify-center my-auto w-full">
-        <div className="hero-glass-3d relative w-full max-w-xl rounded-[2rem] px-5 py-7 sm:px-9 sm:py-10 flex flex-col items-center text-center animate-slide-up">
+        <div className="hero-glass-3d relative w-full max-w-xl rounded-[2rem] px-5 py-7 sm:px-9 sm:py-10 flex flex-col items-center text-center animate-slide-up bg-[#131826]/80 border border-[#232A3D] shadow-2xl backdrop-blur-md">
           {/* Subtle Top Corner Light Accents */}
-          <div className="pointer-events-none absolute -top-px left-1/2 -translate-x-1/2 w-2/3 h-[2px] bg-gradient-to-r from-transparent via-[#FFB91F]/80 to-transparent" />
+          <div className="pointer-events-none absolute -top-px left-1/2 -translate-x-1/2 w-2/3 h-[2px] bg-gradient-to-r from-transparent via-[#2F5BFF]/80 to-transparent" />
 
           {/* Floating 3D Circular Logo Frame */}
           {logoUrl ? (
             <div className="relative mb-5 animate-float-3d group">
-              {/* Soft Golden Halo Glow */}
-              <div className="absolute -inset-2.5 rounded-full bg-gradient-to-tr from-[#D9AD52]/45 via-[#FFB91F]/35 to-[#FFF1D0]/30 blur-xl animate-pulse-gold pointer-events-none" />
-              {/* Outer 3D Champagne Ring */}
-              <div className="relative p-1.5 rounded-full bg-gradient-to-br from-[#FFF1D0] via-[#D9AD52] to-[#8F6419] shadow-[0_14px_30px_rgba(0,0,0,0.85)]">
-                <div className="rounded-full p-1 bg-[#151515]">
+              {/* Soft Halo Glow */}
+              <div className="absolute -inset-2.5 rounded-full bg-gradient-to-tr from-[#2F5BFF]/35 via-amber-500/25 to-[#2F5BFF]/20 blur-xl pointer-events-none" />
+              {/* Outer 3D Ring */}
+              <div className="relative p-1.5 rounded-full bg-gradient-to-br from-white via-[#2F5BFF] to-[#1E3A8A] shadow-[0_14px_30px_rgba(0,0,0,0.85)]">
+                <div className="rounded-full p-1 bg-[#0B0E17]">
                   <img
                     src={logoUrl || '/uploads/branding/dining-delight-logo.jpg'}
                     alt={hotelName}
@@ -99,7 +116,7 @@ export default function HeroSection({ settings, onExploreClick }) {
               </div>
             </div>
           ) : (
-            <div className="w-20 h-20 rounded-full border-2 border-[#D9AD52] bg-[#151515] flex items-center justify-center text-3xl mb-4 shadow-glow-gold animate-float-3d">
+            <div className="w-20 h-20 rounded-full border-2 border-[#2F5BFF] bg-[#131826] flex items-center justify-center text-3xl mb-4 animate-float-3d">
               🍽️
             </div>
           )}
@@ -110,55 +127,55 @@ export default function HeroSection({ settings, onExploreClick }) {
             target="_blank"
             rel="noopener noreferrer"
             title="Rated 4.9 out of 5 on Google Reviews"
-            className="mb-3 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#090909]/85 hover:bg-[#1a1a1d] border border-[#FFB91F]/50 shadow-[0_4px_16px_rgba(255,185,31,0.2)] transition-all active:scale-95 cursor-pointer group"
+            className="mb-3 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0B0E17]/85 hover:bg-[#1a2133] border border-amber-500/40 shadow-md transition-all active:scale-95 cursor-pointer group"
           >
             <div className="flex items-center gap-0.5">
               {[1, 2, 3, 4, 5].map((star) => (
-                <Star key={star} className="w-3.5 h-3.5 text-[#FFB91F] fill-[#FFB91F]" />
+                <Star key={star} className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
               ))}
             </div>
-            <span className="font-extrabold text-xs sm:text-sm text-[#FFF1D0]">
-              <strong className="text-[#FFB91F] font-black">{googleRating}</strong> / 5 Rating
+            <span className="font-extrabold text-xs sm:text-sm text-white">
+              <strong className="text-amber-400 font-black">{googleRating}</strong> / 5 Rating
             </span>
-            <span className="text-[10px] text-[#D9AD52] uppercase tracking-wider font-bold border-l border-[#D9AD52]/35 pl-2">
+            <span className="text-[10px] text-zinc-400 uppercase tracking-wider font-bold border-l border-zinc-700 pl-2">
               Google Reviews
             </span>
           </a>
 
-          {/* Restaurant Name with Luxury Typography */}
-          <h1 className="font-cinzel text-2xl sm:text-4xl md:text-[2.6rem] font-extrabold text-transparent bg-clip-text bg-gradient-to-b from-[#FFF1D0] via-[#F2D184] to-[#D9AD52] tracking-wide leading-tight drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)]">
+          {/* Restaurant Name */}
+          <h1 className="font-serif text-2xl sm:text-4xl md:text-[2.6rem] font-extrabold text-transparent bg-clip-text bg-gradient-to-b from-white via-zinc-200 to-zinc-400 tracking-wide leading-tight drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)]">
             {hotelName}
           </h1>
 
-          {/* Ornamental Gold Divider */}
+          {/* Ornamental Divider */}
           <div className="mt-3 mb-2.5 flex items-center justify-center gap-3 w-48 sm:w-64">
-            <div className="gold-divider flex-1" />
-            <Sparkles className="w-3.5 h-3.5 text-[#FFB91F] flex-shrink-0" />
-            <div className="gold-divider flex-1" />
+            <div className="h-px bg-gradient-to-r from-transparent via-[#2F5BFF]/70 to-transparent flex-1" />
+            <Sparkles className="w-3.5 h-3.5 text-[#2F5BFF] flex-shrink-0" />
+            <div className="h-px bg-gradient-to-r from-transparent via-[#2F5BFF]/70 to-transparent flex-1" />
           </div>
 
           {/* Tagline */}
-          <p className="text-xs sm:text-sm md:text-base text-[#FFF1D0]/85 font-light max-w-md italic tracking-wide leading-relaxed">
+          <p className="text-xs sm:text-sm md:text-base text-zinc-300 font-light max-w-md italic tracking-wide leading-relaxed">
             "{tagline}"
           </p>
 
           {/* Location Badge */}
           <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2 text-[11px] sm:text-xs">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#090909]/80 border border-[#D9AD52]/30 text-[#FFF1D0]/90">
-              <MapPin className="w-3.5 h-3.5 text-[#FFB91F] flex-shrink-0" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0B0E17]/80 border border-[#232A3D] text-zinc-300">
+              <MapPin className="w-3.5 h-3.5 text-[#2F5BFF] flex-shrink-0" />
               <span>Rajkot, Gujarat</span>
             </span>
           </div>
 
-          {/* Quick 3D Action Pills: Call / WhatsApp / Location / Review */}
+          {/* Quick Action Pills: Call / WhatsApp / Location */}
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 w-full">
             {phone && (
               <a
                 href={`tel:${cleanPhone}`}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#090909]/80 hover:bg-[#1c1c1e] active:scale-95 border border-[#D9AD52]/30 hover:border-[#D9AD52]/65 text-xs sm:text-sm font-medium text-[#FFF1D0] transition-all shadow-md"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0B0E17]/80 hover:bg-[#1a2133] active:scale-95 border border-[#232A3D] text-xs sm:text-sm font-medium text-white transition-all shadow-md"
                 title={`Call ${phone}`}
               >
-                <Phone className="w-3.5 h-3.5 text-[#FFB91F]" />
+                <Phone className="w-3.5 h-3.5 text-[#2F5BFF]" />
                 <span>Call: {phone}</span>
               </a>
             )}
@@ -181,7 +198,7 @@ export default function HeroSection({ settings, onExploreClick }) {
                 href={googleMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#090909]/80 hover:bg-[#1c1c1e] active:scale-95 border border-[#D9AD52]/30 hover:border-[#D9AD52]/65 text-xs sm:text-sm font-medium text-[#FFF1D0] transition-all shadow-md"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0B0E17]/80 hover:bg-[#1a2133] active:scale-95 border border-[#232A3D] text-xs sm:text-sm font-medium text-white transition-all shadow-md"
                 title={address}
               >
                 <MapPin className="w-3.5 h-3.5 text-rose-400" />
@@ -190,19 +207,39 @@ export default function HeroSection({ settings, onExploreClick }) {
             )}
           </div>
 
-          {/* Primary 3D Luxury CTA Button */}
+          {/* Order Here Verification Action if on Table */}
+          {tableNumber && (
+            <div className="mt-5 w-full">
+              {isVerifiedTable ? (
+                <div className="p-3 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center justify-center gap-2 shadow-lg">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
+                  <span>Ordering is UNLOCKED for Table {tableNumber}! Add dishes below.</span>
+                </div>
+              ) : (
+                <button
+                  onClick={onRequestOrder}
+                  className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#2F5BFF] via-[#3B82F6] to-[#1D4ED8] text-white font-extrabold text-sm sm:text-base tracking-wide shadow-xl shadow-[#2F5BFF]/30 active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2 animate-bounce"
+                >
+                  <Lock className="w-4 h-4" />
+                  <span>Order at Table {tableNumber} (Tap to Unlock)</span>
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Primary CTA Button */}
           <button
             onClick={onExploreClick}
-            className="btn-gold-3d mt-6 group inline-flex items-center gap-2.5 px-7 sm:px-8 py-3.5 rounded-full text-[#090909] font-extrabold text-sm sm:text-base tracking-wide cursor-pointer"
+            className="mt-6 inline-flex items-center gap-2.5 px-7 sm:px-8 py-3.5 rounded-full bg-gradient-to-r from-[#2F5BFF] to-[#1E40AF] text-white font-extrabold text-sm sm:text-base tracking-wide shadow-lg shadow-[#2F5BFF]/30 cursor-pointer hover:shadow-[#2F5BFF]/50 transition-all active:scale-95"
           >
             <span>Explore Digital Menu</span>
-            <ChevronDown className="w-4 h-4 text-[#090909] group-hover:translate-y-0.5 transition-transform" />
+            <ChevronDown className="w-4 h-4 group-hover:translate-y-0.5 transition-transform" />
           </button>
         </div>
       </div>
 
       {/* Seamless Bottom Transition into Menu */}
-      <div className="h-10 bg-gradient-to-b from-transparent to-[#090909] w-full pointer-events-none" />
+      <div className="h-10 bg-gradient-to-b from-transparent to-[#0B0E17] w-full pointer-events-none" />
     </section>
   );
 }
