@@ -10,7 +10,8 @@ import {
   Sparkles,
   Flame,
   UtensilsCrossed,
-  DollarSign
+  DollarSign,
+  Printer
 } from 'lucide-react';
 import { 
   getTables, 
@@ -20,8 +21,11 @@ import {
   getOrders, 
   subscribeOrders,
   markBillPaid,
-  resetTableState
+  resetTableState,
+  buildTableInvoice
 } from '../utils/tableOrderingService';
+import defaultMenuData from '../data/defaultMenu.json';
+import InvoiceModal from '../components/InvoiceModal';
 
 export default function FloorLiveDashboard() {
   const [tables, setTables] = useState([]);
@@ -29,6 +33,10 @@ export default function FloorLiveDashboard() {
   const [orders, setOrders] = useState([]);
   const [actionLoading, setActionLoading] = useState(null);
   const [recentlyExpiredTable, setRecentlyExpiredTable] = useState(null);
+
+  // Invoice Modal State
+  const [selectedInvoice, setSelectedInvoice] = useState(null);
+  const [showInvoiceModal, setShowInvoiceModal] = useState(false);
 
   useEffect(() => {
     const unsubTables = subscribeTables(setTables);
@@ -45,32 +53,60 @@ export default function FloorLiveDashboard() {
   // Compute table status & running bills
   const getTableMeta = (tableId) => {
     const session = sessions[tableId] || {};
-    const tableOrders = orders.filter(o => String(o.tableId) === String(tableId));
-    const runningBill = tableOrders.reduce((sum, o) => sum + (o.total || 0), 0);
+    // Active orders currently in dining session (not yet settled)
+    const activeTableOrders = orders.filter(o => String(o.tableId) === String(tableId) && o.paymentStatus !== 'paid');
+    const allTableOrders = orders.filter(o => String(o.tableId) === String(tableId));
+    const runningBill = activeTableOrders.reduce((sum, o) => sum + (o.total || 0), 0);
 
-    const hasReadyFood = tableOrders.some(o => o.status === 'READY');
-    const hasCookingFood = tableOrders.some(o => o.status === 'COOKING');
+    const hasReadyFood = activeTableOrders.some(o => o.status === 'READY');
+    const hasCookingFood = activeTableOrders.some(o => o.status === 'COOKING');
 
     let state = 'free'; // grey
     if (session.status === 'requested') state = 'requesting'; // amber
     else if (hasReadyFood) state = 'ready'; // blue
-    else if (session.status === 'active' || hasCookingFood || tableOrders.length > 0) state = 'active'; // green
+    else if (session.status === 'active' || hasCookingFood || activeTableOrders.length > 0) state = 'active'; // green
     else if (session.status === 'blocked') state = 'blocked'; // red
     else if (session.status === 'expired') state = 'expired';
 
-    return { session, tableOrders, runningBill, state, hasReadyFood };
+    return { session, tableOrders: activeTableOrders, allTableOrders, runningBill, state, hasReadyFood };
   };
 
-  const handleMarkBillPaid = async (tableId) => {
-    if (!window.confirm(`Mark bill paid for Table ${tableId}? This will instantly EXPIRE its verification code.`)) {
+  const handleOpenInvoice = (tableId) => {
+    const { tableOrders, allTableOrders } = getTableMeta(tableId);
+    const targetOrders = tableOrders.length > 0 ? tableOrders : allTableOrders;
+    if (!targetOrders || targetOrders.length === 0) {
+      alert(`No active orders recorded for Table ${tableId}.`);
       return;
     }
 
+    const inv = buildTableInvoice({
+      tableId,
+      tableOrders: targetOrders,
+      restaurantSettings: defaultMenuData?.settings || {}
+    });
+    setSelectedInvoice(inv);
+    setShowInvoiceModal(true);
+  };
+
+  const handleMarkBillPaid = async (tableId, paymentMethod = 'Cash') => {
     setActionLoading(tableId);
     try {
-      await markBillPaid(tableId);
+      const res = await markBillPaid(tableId, { paymentMethod });
       setRecentlyExpiredTable(tableId);
       setTimeout(() => setRecentlyExpiredTable(null), 3000);
+
+      // Auto-open invoice with PAID status for instant receipt printing!
+      const settledOrders = res?.settledOrders || [];
+      const inv = buildTableInvoice({
+        tableId,
+        tableOrders: settledOrders.length > 0 ? settledOrders : orders.filter(o => String(o.tableId) === String(tableId)),
+        restaurantSettings: defaultMenuData?.settings || {},
+        paymentMethod
+      });
+      inv.paymentStatus = 'PAID';
+      inv.paymentMethod = paymentMethod;
+      setSelectedInvoice(inv);
+      setShowInvoiceModal(true);
     } catch (err) {
       alert("Error marking bill paid: " + err.message);
     } finally {
@@ -249,15 +285,28 @@ export default function FloorLiveDashboard() {
 
               {/* Action Buttons */}
               <div className="mt-3.5 pt-3 border-t border-[#232A3D] flex items-center gap-2">
-                {runningBill > 0 || session.status === 'active' ? (
-                  <button
-                    onClick={() => handleMarkBillPaid(table.id)}
-                    disabled={actionLoading === table.id}
-                    className="flex-1 py-2 px-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white text-xs font-bold transition-all shadow-md active:scale-95 cursor-pointer flex items-center justify-center gap-1"
-                  >
-                    <Receipt className="w-3.5 h-3.5" />
-                    <span>Mark Bill Paid</span>
-                  </button>
+                {runningBill > 0 || tableOrders.length > 0 || session.status === 'active' ? (
+                  <>
+                    {/* View / Print Invoice Button */}
+                    <button
+                      onClick={() => handleOpenInvoice(table.id)}
+                      className="py-2 px-3 rounded-xl bg-[#2F5BFF]/15 hover:bg-[#2F5BFF]/30 text-[#2F5BFF] hover:text-white border border-[#2F5BFF]/30 text-xs font-bold transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5"
+                      title="View & Print Table Invoice"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>Invoice</span>
+                    </button>
+
+                    {/* Mark Bill Paid Button */}
+                    <button
+                      onClick={() => handleMarkBillPaid(table.id)}
+                      disabled={actionLoading === table.id}
+                      className="flex-1 py-2 px-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white text-xs font-bold transition-all shadow-md active:scale-95 cursor-pointer flex items-center justify-center gap-1"
+                    >
+                      <Receipt className="w-3.5 h-3.5" />
+                      <span>{actionLoading === table.id ? 'Settling...' : 'Mark Paid'}</span>
+                    </button>
+                  </>
                 ) : (
                   <button
                     onClick={() => handleResetTable(table.id)}
@@ -271,6 +320,24 @@ export default function FloorLiveDashboard() {
           );
         })}
       </div>
+
+      {/* Auto-Generated Printable Invoice Modal */}
+      <InvoiceModal
+        isOpen={showInvoiceModal}
+        onClose={() => {
+          setShowInvoiceModal(false);
+          setSelectedInvoice(null);
+        }}
+        invoice={selectedInvoice}
+        onMarkPaid={async (method) => {
+          if (!selectedInvoice) return;
+          try {
+            await handleMarkBillPaid(selectedInvoice.tableNumber, method);
+          } catch (err) {
+            alert("Error: " + err.message);
+          }
+        }}
+      />
     </div>
   );
 }

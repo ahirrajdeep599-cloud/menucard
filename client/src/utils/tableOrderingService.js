@@ -361,26 +361,58 @@ export function getLocalTableToken(tableId) {
 }
 
 // Security Check 3 & Mark Bill Paid Flow: Code expires immediately on Bill Paid
-export async function markBillPaid(tableId) {
+export async function markBillPaid(tableId, { paymentMethod = "Cash", invoiceNumber = null } = {}) {
   const sessions = await getTableSessions();
   const current = sessions[tableId] || {};
+  const now = Date.now();
+  const cleanTableId = String(tableId);
 
-  sessions[tableId] = {
+  // 1. Expire table session and remove local customer token
+  sessions[cleanTableId] = {
     ...current,
     status: "expired",
     codeHash: null,
     plainCode: null,
     sessionToken: null,
     sessionExpiresAt: null,
-    billPaidAt: Date.now()
+    billPaidAt: now
   };
 
   try {
     await setDoc(SESSIONS_DOC_REF, { sessions, updatedAt: new Date().toISOString() });
   } catch {}
   localStorage.setItem(LOCAL_SESSIONS_KEY, JSON.stringify(sessions));
-  localStorage.removeItem(`dd_table_token_${tableId}`);
-  return sessions[tableId];
+  localStorage.removeItem(`dd_table_token_${cleanTableId}`);
+
+  // 2. Mark active table orders as PAID with Invoice Number and Payment Mode
+  const orders = await getOrders();
+  const autoInvoiceNo = invoiceNumber || `INV-${cleanTableId}-${now.toString().slice(-4)}`;
+
+  const updatedOrders = orders.map(ord => {
+    if (String(ord.tableId) === cleanTableId && ord.paymentStatus !== "paid") {
+      return {
+        ...ord,
+        paymentStatus: "paid",
+        paymentMethod: paymentMethod || "Cash",
+        invoiceNumber: autoInvoiceNo,
+        paidAt: now,
+        status: ord.status === "REJECTED" ? ord.status : "SERVED",
+        updatedAt: now
+      };
+    }
+    return ord;
+  });
+
+  try {
+    await setDoc(ORDERS_DOC_REF, { orders: updatedOrders, updatedAt: new Date().toISOString() });
+  } catch {}
+  localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(updatedOrders));
+
+  return {
+    session: sessions[cleanTableId],
+    invoiceNumber: autoInvoiceNo,
+    settledOrders: updatedOrders.filter(o => String(o.tableId) === cleanTableId)
+  };
 }
 
 // Reset Table to Free state
@@ -759,4 +791,96 @@ export async function getAdminWaiterCode() {
   const waiter = staff.find(s => s.role === 'waiter');
   if (waiter && waiter.pin) return waiter.pin;
   return localStorage.getItem("dd_admin_waiter_code") || "1122";
+}
+
+// =====================================================================
+// 5. AUTO-GENERATED INVOICE ENGINE
+// =====================================================================
+export function buildTableInvoice({
+  tableId,
+  tableOrders = [],
+  restaurantSettings = {},
+  paymentMethod = "Cash",
+  customInvoiceNo = null
+}) {
+  const cleanTableId = String(tableId || "");
+  const now = new Date();
+
+  // Combine items across orders and merge duplicate dish entries
+  const aggregatedItemsMap = new Map();
+  let totalOrderItemsCount = 0;
+
+  for (const order of tableOrders) {
+    if (order.status === "REJECTED") continue;
+    const items = order.items || [];
+    for (const it of items) {
+      const key = it.name || it.id || "Dish";
+      const qty = Number(it.quantity) || 1;
+      const price = Number(it.price) || 0;
+      totalOrderItemsCount += qty;
+
+      if (aggregatedItemsMap.has(key)) {
+        const existing = aggregatedItemsMap.get(key);
+        existing.quantity += qty;
+        existing.lineTotal = existing.quantity * existing.price;
+      } else {
+        aggregatedItemsMap.set(key, {
+          name: it.name || "Item",
+          quantity: qty,
+          price: price,
+          lineTotal: qty * price
+        });
+      }
+    }
+  }
+
+  const itemsList = Array.from(aggregatedItemsMap.values());
+  const subtotal = itemsList.reduce((sum, it) => sum + it.lineTotal, 0);
+
+  // Indian Restaurant GST: 5% total (2.5% CGST + 2.5% SGST)
+  const cgst = Math.round(subtotal * 0.025 * 100) / 100;
+  const sgst = Math.round(subtotal * 0.025 * 100) / 100;
+  const totalGst = Math.round((cgst + sgst) * 100) / 100;
+  const exactTotal = subtotal + totalGst;
+  const grandTotal = Math.round(exactTotal);
+  const roundOff = Math.round((grandTotal - exactTotal) * 100) / 100;
+
+  // Auto-generated invoice number
+  const firstOrder = tableOrders[0];
+  const orderNumStr = firstOrder?.orderNumber ? firstOrder.orderNumber.replace(/[^0-9]/g, '') : cleanTableId;
+  const dateStr = now.toISOString().slice(2, 10).replace(/-/g, '');
+  const invoiceNumber = customInvoiceNo || firstOrder?.invoiceNumber || `DD-${dateStr}-${orderNumStr || '1001'}`;
+
+  const isPaid = tableOrders.length > 0 && tableOrders.every(o => o.paymentStatus === "paid");
+
+  return {
+    invoiceNumber,
+    date: now.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
+    time: now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true }),
+    timestamp: now.getTime(),
+    tableNumber: cleanTableId,
+    tableOrders,
+    orderNumbers: tableOrders.map(o => o.orderNumber).filter(Boolean).join(", "),
+    items: itemsList,
+    totalItemsCount: itemsList.length,
+    totalQuantity: totalOrderItemsCount,
+    subtotal,
+    cgst,
+    sgst,
+    totalGst,
+    roundOff,
+    grandTotal,
+    paymentStatus: isPaid ? "PAID" : "PENDING",
+    paymentMethod: tableOrders.find(o => o.paymentMethod)?.paymentMethod || paymentMethod || "Cash",
+    cashier: "Admin Counter",
+    restaurant: {
+      name: restaurantSettings.hotelName || "Dining Delight Multicuisine Restaurant",
+      tagline: restaurantSettings.tagline || "Good Food Good Mood • 100% Pure Veg",
+      address: restaurantSettings.address || "Bhavana Society, opp. Viral Vatika, near Shital Park Road, Bajrang Wadi, Rajkot 360006",
+      phone: restaurantSettings.phone || "09428925716",
+      fssai: "20721035000123",
+      gstin: "24AAACD1234F1Z5",
+      diningNotice: restaurantSettings.diningNotice || "100% Pure Veg • Gujarati, Punjabi & Chinese"
+    }
+  };
 }

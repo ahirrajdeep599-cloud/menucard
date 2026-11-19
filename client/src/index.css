@@ -194,11 +194,25 @@
   }
 }
 
-/* Print styles for QR Code generator */
+/* Print styles for QR standees and Invoices */
 @media print {
+  @page {
+    margin: 4mm;
+    size: auto;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
   body * {
     visibility: hidden;
   }
+
+  /* Printable Table Standees */
   #printable-table-standee, #printable-table-standee * {
     visibility: visible;
   }
@@ -213,5 +227,28 @@
     justify-content: center;
     background: white !important;
     color: black !important;
+  }
+
+  /* Printable Invoices / Receipts */
+  #printable-invoice, #printable-invoice * {
+    visibility: visible;
+  }
+  #printable-invoice {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 8px;
+    background: white !important;
+    color: #111827 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  .no-print, .no-print * {
+    display: none !important;
+    visibility: hidden !important;
   }
 }

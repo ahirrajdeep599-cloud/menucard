@@ -82,6 +82,14 @@
 ### D. Owner Admin Portal (`/admin`)
 - **Admin-Generated Waiter Passcode**: Inside *Staff Management*, Admin can view the active Waiter Passcode and click **"Generate New Code"** anytime.
 - **Live Floor Map**: `🔒 DINING DELIGHT • N TABLES LIVE` showing active orders, running bills, and table statuses.
+- **Auto-Generated Invoices & POS Billing (NEW!)**:
+  - Dedicated **"Invoices & Bills"** tab in Admin Dashboard.
+  - Automatic invoice number generation (e.g. `DD-261120-1002`).
+  - Auto-calculates Subtotal, 5% Restaurant GST (2.5% CGST + 2.5% SGST), Grand Total, and Indian Rupee Amount in Words.
+  - Formatted Retail Tax Invoice with restaurant details, GSTIN, FSSAI License, Table Number, and Payment Mode stamp.
+  - **1-Click Print Option**: Supports standard **Thermal POS (80mm)** receipt slips and **A4 Sheets** with zero screen clutter via optimized `@media print` rules.
+  - Quick **`[ 🧾 Invoice ]`** button directly on active tables in Live Floor Map, plus instant paid invoice popup when clicking **`[ Mark Bill Paid ]`**.
+  - One-click **Copy Bill Summary** to send receipt via WhatsApp/SMS to customers.
 - **Table Manager & PDF Standees**: Generate table QR codes for `/t/<tableId>` and download printable A4 PDF sheets using `jspdf`.
 - **Mark Bill Paid**: Once customer pays, table resets for next dining party.
 

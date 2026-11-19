@@ -6,6 +6,7 @@ import ItemModal from './ItemModal';
 import TableManager from './TableManager';
 import FloorLiveDashboard from './FloorLiveDashboard';
 import StaffManager from './StaffManager';
+import InvoiceManager from './InvoiceManager';
 
 import {
   Utensils,
@@ -20,7 +21,8 @@ import {
   AlertCircle,
   Building2,
   QrCode,
-  Users
+  Users,
+  Receipt
 } from 'lucide-react';
 
 export default function AdminDashboard({ onLogout, onViewCustomerMenu }) {
@@ -119,6 +121,7 @@ export default function AdminDashboard({ onLogout, onViewCustomerMenu }) {
 
   const navItems = [
     { id: 'floor', label: 'Live Floor Map', icon: Building2 },
+    { id: 'invoices', label: 'Invoices & Bills', icon: Receipt },
     { id: 'tables', label: 'Tables & QRs', icon: QrCode },
     { id: 'staff', label: 'Staff PINs', icon: Users },
     { id: 'dishes', label: 'Dishes & Photos', icon: Utensils },
@@ -221,6 +224,11 @@ export default function AdminDashboard({ onLogout, onViewCustomerMenu }) {
         {/* TAB: LIVE FLOOR MAP */}
         {activeTab === 'floor' && (
           <FloorLiveDashboard />
+        )}
+
+        {/* TAB: INVOICES & POS BILLING */}
+        {activeTab === 'invoices' && (
+          <InvoiceManager />
         )}
 
         {/* TAB: TABLES & QR */}
