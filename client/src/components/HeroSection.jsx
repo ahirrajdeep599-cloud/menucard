@@ -15,7 +15,7 @@ import {
 
 const OFFICIAL_GOOGLE_REVIEW_URL = "https://reviews.to/dining-delight";
 
-export default function HeroSection({ settings, onExploreClick, tableNumber }) {
+export default function HeroSection({ settings, onExploreClick }) {
   const {
     hotelName = "Dining Delight Multicuisine Restaurant",
     tagline = "Good Food Good Mood • Three Cuisines One Delight (Gujarati, Punjabi, Chinese)",
@@ -47,21 +47,11 @@ export default function HeroSection({ settings, onExploreClick, tableNumber }) {
         
         {/* 1. Top Luxury Status Bar */}
         <header className="flex items-center justify-between flex-wrap gap-2.5 pb-4 mb-4 sm:mb-6 border-b border-[#E2E6E2]/70">
-          {/* Table Badge if opened via Table QR, else Hours */}
-          {tableNumber ? (
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#173F35] text-white text-xs sm:text-sm font-semibold shadow-[0_2px_8px_rgba(23,63,53,0.25)]">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="tracking-wide uppercase font-mono font-bold">TABLE {tableNumber}</span>
-              <span className="text-[10px] bg-[#EAF0EB] text-[#173F35] px-2 py-0.5 rounded-full font-bold">
-                Digital Ordering
-              </span>
-            </div>
-          ) : (
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E2E6E2] text-[11px] sm:text-xs font-medium text-[#5A655E] shadow-xs">
-              <Clock className="w-3.5 h-3.5 text-[#173F35] flex-shrink-0" />
-              <span className="truncate max-w-[220px] sm:max-w-none">{openingHours}</span>
-            </div>
-          )}
+          {/* Opening Hours Badge */}
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E2E6E2] text-[11px] sm:text-xs font-medium text-[#5A655E] shadow-xs">
+            <Clock className="w-3.5 h-3.5 text-[#173F35] flex-shrink-0" />
+            <span className="truncate max-w-[220px] sm:max-w-none">{openingHours}</span>
+          </div>
 
           {/* Right Header Badges: Google 4.9 ★ & 100% Pure Veg */}
           <div className="flex items-center gap-2 ml-auto">

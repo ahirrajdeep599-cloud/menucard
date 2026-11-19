@@ -203,7 +203,6 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
       {/* 1. Hero Showcase with Table Badge & Menu CTA */}
       <HeroSection
         settings={data.settings}
-        tableNumber={tableNumber}
         onExploreClick={() => handleSelectCategory('ALL')}
       />
 
@@ -350,7 +349,7 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
             <span className="inline-flex items-center gap-2.5 font-bold text-sm sm:text-base tracking-wide">
               <ShoppingCart className="w-5 h-5 flex-shrink-0 text-[#8FA99A]" />
               <span>
-                {tableNumber ? `Table ${tableNumber} Order` : 'View Cart'} ({totalCartItems} {totalCartItems === 1 ? 'Item' : 'Items'})
+                View Cart ({totalCartItems} {totalCartItems === 1 ? 'Item' : 'Items'})
               </span>
             </span>
             <span className="inline-flex items-center gap-2 font-mono font-black text-sm sm:text-base tabular-nums border-l border-white/20 pl-3">
