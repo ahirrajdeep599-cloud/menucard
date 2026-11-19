@@ -2,10 +2,8 @@ import React, { useState } from 'react';
 import { 
   Printer, 
   X, 
-  CheckCircle, 
   Copy, 
-  Receipt,
-  Star
+  Receipt
 } from 'lucide-react';
 
 /**
@@ -52,11 +50,8 @@ function numberToWordsINR(num) {
 export default function InvoiceModal({
   isOpen,
   onClose,
-  invoice,
-  onMarkPaid = null,
-  isProcessing = false
+  invoice
 }) {
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState(invoice?.paymentMethod || 'Cash');
   const [copied, setCopied] = useState(false);
 
   if (!isOpen || !invoice) return null;
@@ -69,14 +64,10 @@ export default function InvoiceModal({
     orderNumbers,
     items = [],
     totalQuantity = 0,
-    subtotal = 0,
     grandTotal = 0,
-    paymentStatus = 'PENDING',
     cashier = 'Admin Counter',
     restaurant = {}
   } = invoice;
-
-  const isPaid = paymentStatus === 'PAID';
 
   const handlePrint = () => {
     window.print();
@@ -90,7 +81,6 @@ export default function InvoiceModal({
       items.map(it => `${it.quantity}x ${it.name} - ₹${it.lineTotal}`).join('\n') +
       `\n--------------------------------\n` +
       `*Total Amount: ₹${grandTotal}*\n` +
-      `Status: ${isPaid ? 'PAID (' + selectedPaymentMethod + ')' : 'PENDING'}\n` +
       `Thank you for dining with us! Visit Again 😊\n` +
       `Don't forget to review us on Google ⭐⭐⭐⭐⭐`;
 
@@ -114,18 +104,10 @@ export default function InvoiceModal({
             <div>
               <h3 className="font-mono text-sm font-bold text-white flex items-center gap-2">
                 <span>{invoiceNumber}</span>
-                {isPaid ? (
-                  <span className="px-2 py-0.5 rounded text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-bold uppercase">
-                    PAID
-                  </span>
-                ) : (
-                  <span className="px-2 py-0.5 rounded text-[10px] bg-amber-500/20 text-amber-400 border border-amber-500/40 font-bold uppercase">
-                    PENDING BILL
-                  </span>
-                )}
+                <span className="text-zinc-400 font-mono text-xs">• Table {tableNumber}</span>
               </h3>
               <p className="text-[11px] text-zinc-400">
-                Table {tableNumber} • 1-Page Retail Tax Invoice (No GST)
+                1-Page Retail Bill Slip (0% GST)
               </p>
             </div>
           </div>
@@ -143,6 +125,7 @@ export default function InvoiceModal({
           
           {/* =========================================================================
               THE 1-PAGE PRINTABLE INVOICE SLIP (Target of @media print)
+              Prints only clean text, no status, 0% GST, fits on 1 page!
              ========================================================================= */}
           <div
             id="printable-invoice"
@@ -165,7 +148,7 @@ export default function InvoiceModal({
               </p>
             </div>
 
-            {/* 2. Metadata: Bill No, Table, Date & Time */}
+            {/* 2. Metadata: Bill No, Table, Date & Time (No Status / No Payment Mode) */}
             <div className="py-2 border-b border-dashed border-black text-[10px] space-y-0.5">
               <div className="flex justify-between items-baseline font-bold text-black">
                 <span>BILL NO: {invoiceNumber}</span>
@@ -177,7 +160,6 @@ export default function InvoiceModal({
               </div>
               <div className="flex justify-between text-black">
                 <span>CASHIER: {cashier}</span>
-                <span>MODE: {selectedPaymentMethod.toUpperCase()}</span>
               </div>
               {orderNumbers && (
                 <div className="text-[9px] text-black">
@@ -186,7 +168,7 @@ export default function InvoiceModal({
               )}
             </div>
 
-            {/* 3. Items Table (Standard HTML table with solid black borders for print) */}
+            {/* 3. Items Table (Standard HTML table with solid black text for print) */}
             <div className="py-1.5 border-b border-dashed border-black">
               <table style={{ width: '100%', borderCollapse: 'collapse', color: '#000000' }}>
                 <thead>
@@ -244,21 +226,8 @@ export default function InvoiceModal({
               </div>
             </div>
 
-            {/* 5. Payment Status */}
-            <div className="py-1.5 text-center">
-              {isPaid ? (
-                <span className="font-black text-xs uppercase border border-black px-3 py-0.5 inline-block">
-                  ✓ PAID • {selectedPaymentMethod.toUpperCase()}
-                </span>
-              ) : (
-                <span className="font-bold text-[10px] uppercase border border-black px-2 py-0.5 inline-block">
-                  PAYMENT PENDING AT COUNTER
-                </span>
-              )}
-            </div>
-
-            {/* 6. End of Bill: Thank You & Smiley Face & Google Review Notice */}
-            <div className="text-center pt-2 space-y-1 border-t border-dashed border-black">
+            {/* 5. End of Bill: Thank You & Smiley Face & Google Review Notice (No Status Box) */}
+            <div className="text-center pt-2 space-y-1">
               <p className="font-black text-xs text-black">
                 Thank you for dining with us! Visit Again 😊
               </p>
@@ -273,62 +242,24 @@ export default function InvoiceModal({
         </div>
 
         {/* Modal Bottom Action Controls (Hidden during print) */}
-        <div className="no-print p-4 bg-[#0e121e] border-t border-[#232A3D] space-y-3">
-          
-          {/* Payment Method Selector if not yet marked paid */}
-          {!isPaid && onMarkPaid && (
-            <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#161c2e] border border-[#2a3652]">
-              <span className="text-xs text-zinc-300 font-medium">Payment Mode:</span>
-              <div className="flex items-center gap-1.5">
-                {['Cash', 'UPI', 'Card'].map((mode) => (
-                  <button
-                    key={mode}
-                    onClick={() => setSelectedPaymentMethod(mode)}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      selectedPaymentMethod === mode
-                        ? 'bg-emerald-600 text-white shadow'
-                        : 'bg-[#1f283d] text-zinc-400 hover:text-white'
-                    }`}
-                  >
-                    {mode}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+        <div className="no-print p-4 bg-[#0e121e] border-t border-[#232A3D] flex items-center justify-between gap-2">
+          <button
+            onClick={handleCopyBillSummary}
+            className="px-3.5 py-2.5 rounded-xl bg-[#1a2133] hover:bg-[#222b42] text-zinc-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+            title="Copy bill details for WhatsApp / SMS"
+          >
+            <Copy className="w-3.5 h-3.5" />
+            <span>{copied ? 'Copied!' : 'Copy Text'}</span>
+          </button>
 
-          <div className="flex items-center justify-between gap-2">
-            <button
-              onClick={handleCopyBillSummary}
-              className="px-3 py-2 rounded-xl bg-[#1a2133] hover:bg-[#222b42] text-zinc-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-              title="Copy bill details for WhatsApp / SMS"
-            >
-              <Copy className="w-3.5 h-3.5" />
-              <span>{copied ? 'Copied!' : 'Copy'}</span>
-            </button>
-
-            <div className="flex items-center gap-2">
-              {!isPaid && onMarkPaid && (
-                <button
-                  onClick={() => onMarkPaid(selectedPaymentMethod)}
-                  disabled={isProcessing}
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white text-xs font-bold shadow-lg flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer disabled:opacity-50"
-                >
-                  <CheckCircle className="w-4 h-4" />
-                  <span>{isProcessing ? 'Settling...' : 'Mark Paid'}</span>
-                </button>
-              )}
-
-              {/* Big Primary Print Button */}
-              <button
-                onClick={handlePrint}
-                className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#2F5BFF] to-blue-600 hover:from-blue-500 hover:to-blue-600 text-white text-xs font-bold shadow-[0_0_20px_rgba(47,91,255,0.4)] flex items-center gap-2 transition-all active:scale-95 cursor-pointer"
-              >
-                <Printer className="w-4 h-4" />
-                <span>Print Bill (1-Page)</span>
-              </button>
-            </div>
-          </div>
+          {/* Big Primary Print Button */}
+          <button
+            onClick={handlePrint}
+            className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#2F5BFF] to-blue-600 hover:from-blue-500 hover:to-blue-600 text-white text-xs font-bold shadow-[0_0_20px_rgba(47,91,255,0.4)] flex items-center gap-2 transition-all active:scale-95 cursor-pointer"
+          >
+            <Printer className="w-4 h-4" />
+            <span>Print Bill (1-Page)</span>
+          </button>
         </div>
 
       </div>

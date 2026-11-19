@@ -258,7 +258,7 @@
     color: black !important;
   }
 
-  /* Printable Invoices / Receipts (1-Page POS Slip) */
+  /* Printable Invoices / Receipts (1-Page POS Slip - Pure Text) */
   #printable-invoice, #printable-invoice * {
     visibility: visible !important;
   }
@@ -268,15 +268,17 @@
     top: 0 !important;
     transform: translateX(-50%) !important;
     width: 100% !important;
-    max-width: 360px !important;
+    max-width: 340px !important;
     margin: 0 auto !important;
-    padding: 6px !important;
+    padding: 4px 6px !important;
     background: #ffffff !important;
     color: #000000 !important;
     box-shadow: none !important;
     border: none !important;
     page-break-inside: avoid !important;
     break-inside: avoid !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
   }
 
   .no-print, .no-print * {

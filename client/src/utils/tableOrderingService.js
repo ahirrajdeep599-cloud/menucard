@@ -436,11 +436,12 @@ export async function markBillPaid(tableId, { paymentMethod = "Cash", invoiceNum
   };
 }
 
-// Reset Table to Free state
+// Reset Table to Free state & settle any active table orders
 export async function resetTableState(tableId) {
+  const cleanTableId = String(tableId);
   const sessions = await getTableSessions();
-  sessions[tableId] = {
-    tableId,
+  sessions[cleanTableId] = {
+    tableId: cleanTableId,
     status: "free",
     resetAt: Date.now()
   };
@@ -448,7 +449,29 @@ export async function resetTableState(tableId) {
     await setDoc(SESSIONS_DOC_REF, { sessions, updatedAt: new Date().toISOString() });
   } catch {}
   localStorage.setItem(LOCAL_SESSIONS_KEY, JSON.stringify(sessions));
-  return sessions[tableId];
+
+  // Settle any active orders for this table
+  const orders = await getOrders();
+  const now = Date.now();
+  const updatedOrders = orders.map(ord => {
+    if (String(ord.tableId) === cleanTableId && ord.paymentStatus !== "paid") {
+      return {
+        ...ord,
+        paymentStatus: "paid",
+        paidAt: now,
+        status: ord.status === "REJECTED" ? ord.status : "SERVED",
+        updatedAt: now
+      };
+    }
+    return ord;
+  });
+
+  try {
+    await setDoc(ORDERS_DOC_REF, { orders: updatedOrders, updatedAt: new Date().toISOString() });
+  } catch {}
+  localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(updatedOrders));
+
+  return sessions[cleanTableId];
 }
 
 // =====================================================================

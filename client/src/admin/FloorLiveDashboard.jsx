@@ -263,24 +263,24 @@ export default function FloorLiveDashboard() {
               <div className="mt-3.5 pt-3 border-t border-[#232A3D] flex items-center gap-2">
                 {runningBill > 0 || tableOrders.length > 0 || session.status === 'active' ? (
                   <>
-                    {/* View / Print Invoice Button */}
+                    {/* View & Print 1-Page Retail Invoice Slip */}
                     <button
                       onClick={() => handleOpenInvoice(table.id)}
-                      className="py-2 px-3 rounded-xl bg-[#2F5BFF]/15 hover:bg-[#2F5BFF]/30 text-[#2F5BFF] hover:text-white border border-[#2F5BFF]/30 text-xs font-bold transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5"
-                      title="View & Print Table Invoice"
+                      className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-[#2F5BFF] to-blue-600 hover:from-blue-500 hover:to-blue-600 text-white text-xs font-bold transition-all shadow-md active:scale-95 cursor-pointer flex items-center justify-center gap-1.5"
+                      title="View & Print Table Bill (1-Page Pure Text)"
                     >
                       <Printer className="w-3.5 h-3.5" />
-                      <span>Invoice</span>
+                      <span>Print Bill (₹{runningBill})</span>
                     </button>
 
-                    {/* Mark Bill Paid Button */}
+                    {/* Reset Table when guests leave */}
                     <button
-                      onClick={() => handleMarkBillPaid(table.id)}
+                      onClick={() => handleResetTable(table.id)}
                       disabled={actionLoading === table.id}
-                      className="flex-1 py-2 px-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white text-xs font-bold transition-all shadow-md active:scale-95 cursor-pointer flex items-center justify-center gap-1"
+                      className="py-2 px-3 rounded-xl bg-[#1a2133] hover:bg-[#222b42] text-zinc-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+                      title="Reset Table to Free"
                     >
-                      <Receipt className="w-3.5 h-3.5" />
-                      <span>{actionLoading === table.id ? 'Settling...' : 'Mark Paid'}</span>
+                      Reset
                     </button>
                   </>
                 ) : (
@@ -288,7 +288,7 @@ export default function FloorLiveDashboard() {
                     onClick={() => handleResetTable(table.id)}
                     className="flex-1 py-1.5 px-2 rounded-lg bg-[#1a2133] hover:bg-[#222b42] text-zinc-400 hover:text-white text-xs font-medium transition-colors cursor-pointer"
                   >
-                    Reset Table
+                    Table Available (Reset)
                   </button>
                 )}
               </div>
@@ -297,7 +297,7 @@ export default function FloorLiveDashboard() {
         })}
       </div>
 
-      {/* Auto-Generated Printable Invoice Modal */}
+      {/* Auto-Generated Printable Invoice Modal (Pure Text, No Status, 1-Page) */}
       <InvoiceModal
         isOpen={showInvoiceModal}
         onClose={() => {
@@ -305,14 +305,6 @@ export default function FloorLiveDashboard() {
           setSelectedInvoice(null);
         }}
         invoice={selectedInvoice}
-        onMarkPaid={async (method) => {
-          if (!selectedInvoice) return;
-          try {
-            await handleMarkBillPaid(selectedInvoice.tableNumber, method);
-          } catch (err) {
-            alert("Error: " + err.message);
-          }
-        }}
       />
     </div>
   );
