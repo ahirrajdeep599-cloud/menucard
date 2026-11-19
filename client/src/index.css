@@ -221,15 +221,20 @@
 /* Print styles for QR standees and Invoices */
 @media print {
   @page {
-    margin: 4mm;
+    margin: 3mm 4mm;
     size: auto;
   }
 
-  body {
-    background: #ffffff !important;
-    color: #000000 !important;
+  html, body {
     margin: 0 !important;
     padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    height: auto !important;
+    min-height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   body * {
@@ -238,37 +243,40 @@
 
   /* Printable Table Standees */
   #printable-table-standee, #printable-table-standee * {
-    visibility: visible;
+    visibility: visible !important;
   }
   #printable-table-standee {
-    position: fixed;
-    left: 0;
-    top: 0;
-    width: 100vw;
-    height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     background: white !important;
     color: black !important;
   }
 
-  /* Printable Invoices / Receipts */
+  /* Printable Invoices / Receipts (1-Page POS Slip) */
   #printable-invoice, #printable-invoice * {
-    visibility: visible;
+    visibility: visible !important;
   }
   #printable-invoice {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    max-width: 100%;
-    margin: 0 auto;
-    padding: 8px;
-    background: white !important;
-    color: #111827 !important;
+    position: fixed !important;
+    left: 50% !important;
+    top: 0 !important;
+    transform: translateX(-50%) !important;
+    width: 100% !important;
+    max-width: 360px !important;
+    margin: 0 auto !important;
+    padding: 6px !important;
+    background: #ffffff !important;
+    color: #000000 !important;
     box-shadow: none !important;
     border: none !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
   }
 
   .no-print, .no-print * {

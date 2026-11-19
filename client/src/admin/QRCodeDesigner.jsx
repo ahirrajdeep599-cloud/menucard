@@ -7,7 +7,7 @@ export default function QRCodeDesigner({ hotelName = "Dining Delight Multicuisin
   const defaultUrl = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5000';
   const [targetUrl, setTargetUrl] = useState(defaultUrl);
   const [tableNumber, setTableNumber] = useState('');
-  const [taglineText, setTaglineText] = useState('Scan for Touchless Digital Menu');
+  const [taglineText, setTaglineText] = useState('Scan for Digital Menu Card');
   const [copied, setCopied] = useState(false);
 
   const qrRef = useRef(null);
@@ -133,7 +133,7 @@ export default function QRCodeDesigner({ hotelName = "Dining Delight Multicuisin
             type="text"
             value={taglineText}
             onChange={(e) => setTaglineText(e.target.value)}
-            placeholder="Scan for Touchless Digital Menu"
+            placeholder="Scan for Digital Menu Card"
             className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs sm:text-sm text-zinc-100 focus:outline-none focus:border-amber-500"
           />
         </div>
@@ -185,7 +185,7 @@ export default function QRCodeDesigner({ hotelName = "Dining Delight Multicuisin
               <span>📷 Point your phone camera to view</span>
             </p>
             <p className="text-[10px] text-zinc-500">
-              No App Required • Touchless & Hygienic
+              No App Required • Fast & Easy Ordering
             </p>
           </div>
         </div>

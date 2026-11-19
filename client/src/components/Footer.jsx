@@ -72,7 +72,7 @@ export default function Footer({ settings }) {
         {/* Privacy Notice Banner */}
         <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] text-[#8FA99A]/80">
           <ShieldCheck className="w-3.5 h-3.5 text-[#8FA99A] flex-shrink-0" />
-          <span>Privacy & Security: This digital menu card operates touchlessly and respects customer privacy.</span>
+          <span>Privacy & Security: This digital menu card operates safely and respects customer privacy.</span>
         </div>
 
         <p className="mt-3 text-[10px] text-[#8FA99A]/60 tracking-wider uppercase">

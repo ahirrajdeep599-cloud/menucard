@@ -72,8 +72,8 @@ export default function InvoiceManager() {
       invoiceNumber,
       tableId: order.tableId,
       items: order.items || [],
-      subtotal: order.subtotal || Math.round(order.total / 1.05),
-      gst: order.gst || (order.total - Math.round(order.total / 1.05)),
+      subtotal: order.subtotal || order.total,
+      gst: 0,
       total: order.total,
       paymentStatus: isPaid ? 'PAID' : 'PENDING',
       paymentMethod: order.paymentMethod || 'Cash',
@@ -346,9 +346,9 @@ export default function InvoiceManager() {
                     <div className="flex items-center gap-3 text-[11px] text-zinc-500">
                       <span>Time: {formattedDate}</span>
                       <span>•</span>
-                      <span>Subtotal: ₹{inv.subtotal}</span>
+                      <span>Dishes: {inv.items.length} items</span>
                       <span>•</span>
-                      <span>GST (5%): ₹{inv.gst}</span>
+                      <span>Total: ₹{inv.total}</span>
                     </div>
                   </div>
 

@@ -498,8 +498,8 @@ export function recalculateOrderPrices(items, menuItems) {
     });
   }
 
-  const gst = Math.round(subtotal * 0.05); // 5% restaurant GST
-  const grandTotal = subtotal + gst;
+  const gst = 0; // 0% GST as requested (No GST added to bill)
+  const grandTotal = subtotal;
 
   return { verifiedItems, subtotal, gst, grandTotal };
 }
@@ -794,7 +794,7 @@ export async function getAdminWaiterCode() {
 }
 
 // =====================================================================
-// 5. AUTO-GENERATED INVOICE ENGINE
+// 5. AUTO-GENERATED INVOICE ENGINE (1 Page, No GST, Clean Items & Rates)
 // =====================================================================
 export function buildTableInvoice({
   tableId,
@@ -812,38 +812,49 @@ export function buildTableInvoice({
 
   for (const order of tableOrders) {
     if (order.status === "REJECTED") continue;
-    const items = order.items || [];
-    for (const it of items) {
-      const key = it.name || it.id || "Dish";
-      const qty = Number(it.quantity) || 1;
-      const price = Number(it.price) || 0;
+    const rawItems = Array.isArray(order.items) ? order.items : [];
+    for (const it of rawItems) {
+      const name = it.name || it.dishName || it.title || it.itemName || "Delicious Dish";
+      const qty = Math.max(1, Number(it.quantity || it.qty || it.count) || 1);
+      const price = Number(it.price || it.rate || it.amount) || 0;
+      const lineTotal = Number(it.lineTotal || (price * qty));
       totalOrderItemsCount += qty;
 
+      const key = String(name).trim();
       if (aggregatedItemsMap.has(key)) {
         const existing = aggregatedItemsMap.get(key);
         existing.quantity += qty;
-        existing.lineTotal = existing.quantity * existing.price;
+        existing.lineTotal += lineTotal;
       } else {
         aggregatedItemsMap.set(key, {
-          name: it.name || "Item",
+          name,
           quantity: qty,
-          price: price,
-          lineTotal: qty * price
+          price: price || (qty > 0 ? Math.round(lineTotal / qty) : 0),
+          lineTotal
         });
       }
     }
   }
 
-  const itemsList = Array.from(aggregatedItemsMap.values());
-  const subtotal = itemsList.reduce((sum, it) => sum + it.lineTotal, 0);
+  // Fallback if items array was empty on past test orders but total existed
+  if (aggregatedItemsMap.size === 0) {
+    const totalFallback = tableOrders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+    if (totalFallback > 0) {
+      aggregatedItemsMap.set("Dining Delight Special Order", {
+        name: "Dining Delight Special Order",
+        quantity: 1,
+        price: totalFallback,
+        lineTotal: totalFallback
+      });
+      totalOrderItemsCount = 1;
+    }
+  }
 
-  // Indian Restaurant GST: 5% total (2.5% CGST + 2.5% SGST)
-  const cgst = Math.round(subtotal * 0.025 * 100) / 100;
-  const sgst = Math.round(subtotal * 0.025 * 100) / 100;
-  const totalGst = Math.round((cgst + sgst) * 100) / 100;
-  const exactTotal = subtotal + totalGst;
-  const grandTotal = Math.round(exactTotal);
-  const roundOff = Math.round((grandTotal - exactTotal) * 100) / 100;
+  const itemsList = Array.from(aggregatedItemsMap.values());
+  const subtotal = itemsList.reduce((sum, it) => sum + Number(it.lineTotal || 0), 0);
+
+  // NO GST as requested by user - Grand Total equals Subtotal
+  const grandTotal = subtotal;
 
   // Auto-generated invoice number
   const firstOrder = tableOrders[0];
@@ -865,10 +876,10 @@ export function buildTableInvoice({
     totalItemsCount: itemsList.length,
     totalQuantity: totalOrderItemsCount,
     subtotal,
-    cgst,
-    sgst,
-    totalGst,
-    roundOff,
+    cgst: 0,
+    sgst: 0,
+    totalGst: 0,
+    roundOff: 0,
     grandTotal,
     paymentStatus: isPaid ? "PAID" : "PENDING",
     paymentMethod: tableOrders.find(o => o.paymentMethod)?.paymentMethod || paymentMethod || "Cash",
@@ -879,7 +890,6 @@ export function buildTableInvoice({
       address: restaurantSettings.address || "Bhavana Society, opp. Viral Vatika, near Shital Park Road, Bajrang Wadi, Rajkot 360006",
       phone: restaurantSettings.phone || "09428925716",
       fssai: "20721035000123",
-      gstin: "24AAACD1234F1Z5",
       diningNotice: restaurantSettings.diningNotice || "100% Pure Veg • Gujarati, Punjabi & Chinese"
     }
   };

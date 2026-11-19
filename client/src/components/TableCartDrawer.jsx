@@ -35,10 +35,9 @@ export default function TableCartDrawer({
 
   if (!isOpen) return null;
 
-  // Calculate pricing client-side for display (server recalculates authoritatively on submission)
+  // Calculate pricing client-side for display (No GST as requested)
   const subtotal = cartItems.reduce((sum, { item, quantity }) => sum + (item.price * quantity), 0);
-  const gst = Math.round(subtotal * 0.05); // 5% GST
-  const grandTotal = subtotal + gst;
+  const grandTotal = subtotal; // 0% GST
   const totalItemCount = cartItems.reduce((sum, { quantity }) => sum + quantity, 0);
 
   const handlePlaceOrder = async () => {
@@ -238,18 +237,14 @@ export default function TableCartDrawer({
               </p>
             )}
 
-            {/* Bill Breakdown */}
+            {/* Bill Breakdown (No GST) */}
             <div className="space-y-1 text-xs">
               <div className="flex justify-between text-[#737B75]">
-                <span>Subtotal ({totalItemCount} dishes)</span>
+                <span>Items Total ({totalItemCount} {totalItemCount === 1 ? 'dish' : 'dishes'})</span>
                 <span className="font-semibold text-[#202923]">₹{subtotal}</span>
               </div>
-              <div className="flex justify-between text-[#737B75]">
-                <span>Restaurant GST (5%)</span>
-                <span className="font-semibold text-[#202923]">₹{gst}</span>
-              </div>
               <div className="flex justify-between text-sm font-bold text-[#102F28] pt-1.5 border-t border-[#E7EAE6]">
-                <span>Grand Total</span>
+                <span>Total Amount</span>
                 <span className="text-base font-bold text-[#173F35]">
                   ₹{grandTotal}
                 </span>
@@ -263,9 +258,19 @@ export default function TableCartDrawer({
                 <span>Payment: <strong>Pay at Counter / Waiter Bill</strong></span>
               </span>
               <span className="text-[10px] text-[#173F35] font-bold bg-white px-2 py-0.5 rounded border border-[#8FA99A]/30">
-                Touchless
+                No PIN Needed
               </span>
             </div>
+
+            {/* Back to Menu to Add More Items */}
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-full py-2 rounded-xl bg-[#F7F8F5] hover:bg-[#EAF0EB] text-[#173F35] font-semibold text-xs border border-[#E7EAE6] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Forgot an item? Add More Dishes from Menu</span>
+            </button>
 
             {/* Confirm & Send Order to Waiter Button */}
             <button

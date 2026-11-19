@@ -380,28 +380,42 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
         />
       )}
 
-      {/* Floating Order Sent Success Toast (Auto-dismisses in 5s) */}
+      {/* Floating Order Sent Success Toast with "Add More Dishes" Action */}
       {orderSuccess && (
-        <div className="fixed top-5 inset-x-4 z-50 max-w-md mx-auto p-3.5 rounded-2xl bg-white border-2 border-[#173F35] shadow-2xl flex items-center justify-between gap-3 animate-slide-up">
+        <div className="fixed top-4 inset-x-3 z-50 max-w-lg mx-auto p-3.5 rounded-2xl bg-white border-2 border-[#173F35] shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-slide-up">
           <div className="flex items-center gap-3">
             <span className="w-9 h-9 rounded-xl bg-[#EAF0EB] text-[#173F35] border border-[#8FA99A]/40 flex items-center justify-center font-bold text-lg flex-shrink-0">
               ✓
             </span>
             <div>
-              <h4 className="font-bold text-sm text-[#102F28]">
-                Order Sent for Table {orderSuccess.tableId}!
+              <h4 className="font-bold text-xs sm:text-sm text-[#102F28]">
+                Order Sent for Table {orderSuccess.tableId}! ({orderSuccess.orderNumber})
               </h4>
-              <p className="text-xs text-[#737B75]">
-                {orderSuccess.orderNumber} • Waiter will confirm and serve your food.
+              <p className="text-[11px] text-[#737B75]">
+                Waiter will serve your food. Forgot something? You can add more dishes!
               </p>
             </div>
           </div>
-          <button
-            onClick={() => setOrderSuccess(null)}
-            className="p-1.5 rounded-lg text-[#737B75] hover:text-[#202923] hover:bg-[#F7F8F5] text-xs font-bold cursor-pointer"
-          >
-            ✕
-          </button>
+          
+          <div className="flex items-center gap-2 self-end sm:self-auto">
+            <button
+              onClick={() => {
+                setOrderSuccess(null);
+                if (menuContainerRef.current) {
+                  menuContainerRef.current.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}
+              className="px-3 py-1.5 rounded-xl bg-[#173F35] hover:bg-[#102F28] text-white text-xs font-semibold flex items-center gap-1 shadow-xs transition-all active:scale-95 cursor-pointer"
+            >
+              <span>+ Add More Dishes</span>
+            </button>
+            <button
+              onClick={() => setOrderSuccess(null)}
+              className="p-1 rounded-lg text-[#737B75] hover:text-[#202923] hover:bg-[#F7F8F5] text-xs font-bold cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
         </div>
       )}
 
@@ -421,7 +435,7 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
             orderNumber: newOrder.orderNumber,
             total: newOrder.total
           });
-          setTimeout(() => setOrderSuccess(null), 5000);
+          setTimeout(() => setOrderSuccess(null), 12000);
         }}
         menuItems={data.items || []}
       />
