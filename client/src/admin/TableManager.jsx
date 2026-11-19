@@ -22,15 +22,16 @@ export default function TableManager() {
   const [copiedId, setCopiedId] = useState(null);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
-  // Default to Mobile Wi-Fi IP when developing locally so phone camera scan works immediately
+  // Default to Mobile Wi-Fi IP only when developing locally; on Netlify / production always use live domain origin
   const getInitialBaseUrl = () => {
     if (typeof window === 'undefined') return 'http://localhost:5173';
+    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    if (!isLocal) {
+      return window.location.origin;
+    }
     const stored = localStorage.getItem('dd_qr_base_url');
     if (stored) return stored;
-    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-      return 'http://10.198.90.98:5173';
-    }
-    return window.location.origin;
+    return 'http://10.198.90.98:5173';
   };
 
   const [baseUrl, setBaseUrl] = useState(getInitialBaseUrl);
