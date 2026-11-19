@@ -61,26 +61,26 @@ export default function GoogleReviewSection({
   return (
     <section className="w-full max-w-5xl mx-auto px-3 sm:px-6 my-10 sm:my-14">
       {/* Premium White + Forest Green Review Card */}
-      <div className="relative overflow-hidden rounded-3xl p-6 sm:p-10 bg-white border border-[#E7EAE6] shadow-sm text-center">
+      <div className="relative overflow-hidden rounded-3xl p-6 sm:p-10 bg-white border border-[#E2E6E2] shadow-sm text-center">
         
         <div className="relative z-10 flex flex-col items-center">
           {/* Loyalty Badge */}
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#EAF0EB] text-[#173F35] text-xs font-semibold mb-3">
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#EAF0EB] text-[#173F35] text-xs font-bold mb-3">
             <Heart className="w-3.5 h-3.5 fill-[#173F35] text-[#173F35]" />
-            <span>Guest Experience & Loyalty</span>
+            <span>Guest Experience & Google Reviews</span>
           </div>
 
           {/* Heading */}
-          <h2 className="font-serif text-xl sm:text-3xl font-bold text-[#102F28] leading-snug max-w-xl">
+          <h2 className="font-serif text-xl sm:text-3xl font-black text-[#102F28] leading-snug max-w-xl">
             Loved Your Meal? Share Your Experience!
           </h2>
 
-          <p className="mt-2 text-xs sm:text-sm text-[#737B75] max-w-md leading-relaxed">
+          <p className="mt-2 text-xs sm:text-sm text-[#5A655E] max-w-md leading-relaxed">
             Your thoughtful review helps fellow food lovers discover {hotelName} and inspires our culinary team every day.
           </p>
 
           {/* Interactive 5-Star Rating Row */}
-          <div className="mt-5 flex items-center justify-center gap-2 sm:gap-3 py-1.5 px-4 rounded-2xl bg-[#F7F8F5] border border-[#E7EAE6]">
+          <div className="mt-5 flex items-center justify-center gap-2 sm:gap-3 py-1.5 px-4 rounded-2xl bg-[#F8F7F2] border border-[#E2E6E2]">
             {[1, 2, 3, 4, 5].map((star) => {
               const active = hoveredStars ? star <= hoveredStars : star <= selectedStars;
               return (

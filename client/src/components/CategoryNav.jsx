@@ -32,21 +32,21 @@ export default function CategoryNav({ categories = [], activeCategory, onSelectC
       {/* Premium Sticky Navigation Bar */}
       <nav
         aria-label="Menu Categories"
-        className="sticky top-0 z-30 w-full bg-white/95 backdrop-blur-md border-b border-[#E7EAE6] py-2.5 px-3 sm:px-6 shadow-xs"
+        className="sticky top-0 z-30 w-full bg-white/95 backdrop-blur-md border-b border-[#E2E6E2] py-2.5 px-3 sm:px-6 shadow-xs"
       >
         <div className="max-w-5xl mx-auto flex items-center gap-2 sm:gap-3">
           {/* 1. "Categories" Drawer Trigger */}
           <button
             onClick={() => setShowCategoryModal(true)}
-            className="flex-shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#173F35] hover:bg-[#102F28] text-white shadow-xs flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+            className="flex-shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#173F35] hover:bg-[#102F28] text-white shadow-xs flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
           >
-            <LayoutGrid className="w-3.5 h-3.5" />
+            <LayoutGrid className="w-3.5 h-3.5 text-[#8FA99A]" />
             <span>Categories</span>
             <ChevronDown className="w-3.5 h-3.5 opacity-80" />
           </button>
 
           {/* Clean Divider */}
-          <div className="w-px h-6 bg-[#E7EAE6] flex-shrink-0" />
+          <div className="w-px h-6 bg-[#E2E6E2] flex-shrink-0" />
 
           {/* 2. Smooth Horizontal Scrollable Navigation Strip */}
           <div className="relative flex-1 overflow-hidden min-w-0">
@@ -58,13 +58,13 @@ export default function CategoryNav({ categories = [], activeCategory, onSelectC
               <button
                 ref={activeCategory === 'ALL' ? activeTabRef : null}
                 onClick={() => onSelectCategory('ALL')}
-                className={`relative flex-shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                className={`relative flex-shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                   activeCategory === 'ALL'
-                    ? 'bg-[#173F35] text-white font-bold shadow-xs'
-                    : 'bg-[#F7F8F5] hover:bg-white text-[#737B75] hover:text-[#202923] border border-[#E7EAE6]'
+                    ? 'bg-[#173F35] text-white shadow-sm ring-1 ring-[#173F35]/20'
+                    : 'bg-[#F8F7F2] hover:bg-white text-[#5A655E] hover:text-[#102F28] border border-[#E2E6E2]'
                 }`}
               >
-                <UtensilsCrossed className={`w-3.5 h-3.5 ${activeCategory === 'ALL' ? 'text-[#8FA99A]' : 'text-[#737B75]'}`} />
+                <UtensilsCrossed className={`w-3.5 h-3.5 ${activeCategory === 'ALL' ? 'text-[#8FA99A]' : 'text-[#5A655E]'}`} />
                 <span>All Dishes</span>
               </button>
 
@@ -73,20 +73,20 @@ export default function CategoryNav({ categories = [], activeCategory, onSelectC
                 <button
                   ref={activeCategory === chefSpecialCategory.id ? activeTabRef : null}
                   onClick={() => onSelectCategory(chefSpecialCategory.id)}
-                  className={`relative flex-shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                  className={`relative flex-shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                     activeCategory === chefSpecialCategory.id
-                      ? 'bg-[#173F35] text-white font-bold shadow-xs'
-                      : 'bg-[#EAF0EB]/60 hover:bg-[#EAF0EB] text-[#173F35] border border-[#8FA99A]/30'
+                      ? 'bg-[#173F35] text-white shadow-sm ring-1 ring-[#173F35]/20'
+                      : 'bg-[#EAF0EB] hover:bg-[#dce6de] text-[#173F35] border border-[#8FA99A]/40'
                   }`}
                 >
                   <Award className="w-3.5 h-3.5 text-amber-500" />
                   <span>{chefSpecialCategory.name.replace(/^⭐\s*/, '')}</span>
                   {chefSpecialCategory.count !== undefined && (
                     <span
-                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold font-mono ${
                         activeCategory === chefSpecialCategory.id
                           ? 'bg-[#EAF0EB] text-[#173F35]'
-                          : 'bg-white text-[#173F35] border border-[#8FA99A]/30'
+                          : 'bg-white text-[#173F35] border border-[#8FA99A]/40'
                       }`}
                     >
                       {chefSpecialCategory.count}
@@ -103,19 +103,19 @@ export default function CategoryNav({ categories = [], activeCategory, onSelectC
                     key={cat.id}
                     ref={isActive ? activeTabRef : null}
                     onClick={() => onSelectCategory(cat.id)}
-                    className={`relative flex-shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                    className={`relative flex-shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                       isActive
-                        ? 'bg-[#173F35] text-white font-bold shadow-xs'
-                        : 'bg-[#F7F8F5] hover:bg-white text-[#737B75] hover:text-[#202923] border border-[#E7EAE6]'
+                        ? 'bg-[#173F35] text-white shadow-sm ring-1 ring-[#173F35]/20'
+                        : 'bg-[#F8F7F2] hover:bg-white text-[#5A655E] hover:text-[#102F28] border border-[#E2E6E2]'
                     }`}
                   >
                     <span>{cat.name}</span>
                     {cat.count !== undefined && (
                       <span
-                        className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                        className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold font-mono ${
                           isActive
                             ? 'bg-[#EAF0EB] text-[#173F35]'
-                            : 'bg-white text-[#737B75] border border-[#E7EAE6]'
+                            : 'bg-white text-[#5A655E] border border-[#E2E6E2]'
                         }`}
                       >
                         {cat.count}
@@ -146,11 +146,11 @@ export default function CategoryNav({ categories = [], activeCategory, onSelectC
           onClick={() => setShowCategoryModal(false)}
         >
           <div
-            className="w-full sm:max-w-xl max-h-[85vh] bg-white border border-[#E7EAE6] rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col overflow-hidden animate-slide-up"
+            className="w-full sm:max-w-xl max-h-[85vh] bg-white border border-[#E2E6E2] rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col overflow-hidden animate-slide-up"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between pb-3.5 border-b border-[#E7EAE6]">
+            <div className="flex items-center justify-between pb-3.5 border-b border-[#E2E6E2]">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-[#EAF0EB] text-[#173F35] flex items-center justify-center">
                   <LayoutGrid className="w-4 h-4" />
@@ -159,14 +159,14 @@ export default function CategoryNav({ categories = [], activeCategory, onSelectC
                   <h3 className="font-serif text-lg font-bold text-[#102F28]">
                     Menu Categories ({categories.length})
                   </h3>
-                  <p className="text-xs text-[#737B75]">
+                  <p className="text-xs text-[#5A655E]">
                     Select a section to browse dishes
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setShowCategoryModal(false)}
-                className="p-2 rounded-full bg-[#F7F8F5] hover:bg-[#EAF0EB] text-[#737B75] hover:text-[#173F35] transition-colors cursor-pointer"
+                className="p-2 rounded-full bg-[#F8F7F2] hover:bg-[#EAF0EB] text-[#5A655E] hover:text-[#173F35] transition-colors cursor-pointer"
                 aria-label="Close categories"
               >
                 <X className="w-5 h-5" />
@@ -184,14 +184,14 @@ export default function CategoryNav({ categories = [], activeCategory, onSelectC
                 className={`p-3.5 rounded-2xl border text-left transition-all flex flex-col justify-between gap-1.5 cursor-pointer active:scale-95 ${
                   activeCategory === 'ALL'
                     ? 'bg-[#173F35] border-[#173F35] text-white font-bold shadow-xs'
-                    : 'bg-[#F7F8F5] border-[#E7EAE6] hover:border-[#8FA99A] text-[#202923]'
+                    : 'bg-[#F8F7F2] border-[#E2E6E2] hover:border-[#8FA99A] text-[#102F28]'
                 }`}
               >
-                <span className="text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+                <span className="text-xs sm:text-sm font-bold flex items-center gap-1.5">
                   <Sparkles className={`w-3.5 h-3.5 ${activeCategory === 'ALL' ? 'text-[#8FA99A]' : 'text-[#173F35]'}`} />
                   <span>All Dishes</span>
                 </span>
-                <span className={`text-[10px] ${activeCategory === 'ALL' ? 'text-[#EAF0EB]' : 'text-[#737B75]'}`}>
+                <span className={`text-[10px] ${activeCategory === 'ALL' ? 'text-[#EAF0EB]' : 'text-[#5A655E]'}`}>
                   Full restaurant menu
                 </span>
               </button>
@@ -209,14 +209,14 @@ export default function CategoryNav({ categories = [], activeCategory, onSelectC
                     className={`p-3.5 rounded-2xl border text-left transition-all flex flex-col justify-between gap-1.5 cursor-pointer active:scale-95 ${
                       isActive
                         ? 'bg-[#173F35] border-[#173F35] text-white font-bold shadow-xs'
-                        : 'bg-[#F7F8F5] border-[#E7EAE6] hover:border-[#8FA99A] text-[#202923]'
+                        : 'bg-[#F8F7F2] border-[#E2E6E2] hover:border-[#8FA99A] text-[#102F28]'
                     }`}
                   >
-                    <span className="text-xs sm:text-sm font-semibold line-clamp-2 leading-snug">
+                    <span className="text-xs sm:text-sm font-bold line-clamp-2 leading-snug">
                       {cat.name}
                     </span>
                     {cat.count !== undefined && (
-                      <span className={`text-[10px] font-medium ${isActive ? 'text-[#EAF0EB]' : 'text-[#737B75]'}`}>
+                      <span className={`text-[10px] font-medium font-mono ${isActive ? 'text-[#EAF0EB]' : 'text-[#5A655E]'}`}>
                         {cat.count} {cat.count === 1 ? 'dish' : 'dishes'}
                       </span>
                     )}

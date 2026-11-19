@@ -19,16 +19,22 @@ export default {
           light: '#EAF0EB',
           subtle: '#F4F7F5',
         },
+        ivory: {
+          DEFAULT: '#F8F7F2',
+          warm: '#F3F2EA',
+          cream: '#FFFDF9',
+        },
         surface: {
           DEFAULT: '#FFFFFF',
-          bg: '#F7F8F5',
+          bg: '#F8F7F2',
           card: '#FFFFFF',
-          border: '#E7EAE6',
+          border: '#E2E6E2',
         },
         ink: {
           DEFAULT: '#202923',
-          secondary: '#737B75',
-          muted: '#9DA59F',
+          primary: '#102F28',
+          secondary: '#5A655E',
+          muted: '#8A948E',
         },
         luxury: {
           black: '#090909',

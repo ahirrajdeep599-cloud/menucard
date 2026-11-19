@@ -204,8 +204,8 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
 
   return (
     <div
-      className={`min-h-screen bg-[#F7F8F5] text-[#202923] flex flex-col font-sans selection:bg-[#173F35]/15 selection:text-[#173F35] ${
-        totalCartItems > 0 ? 'pb-24' : ''
+      className={`min-h-screen bg-[#F8F7F2] text-[#202923] flex flex-col font-sans selection:bg-[#173F35]/15 selection:text-[#173F35] ${
+        totalCartItems > 0 ? 'pb-28' : ''
       }`}
     >
       {/* 1. Hero Showcase with Table Badge & Menu CTA */}
@@ -235,10 +235,10 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
           {loading ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-4">
               {[1, 2, 3, 4, 5, 6].map((n) => (
-                <div key={n} className="p-3 rounded-2xl bg-white border border-[#E7EAE6] animate-pulse flex flex-col gap-2">
-                  <div className="w-full aspect-square rounded-xl bg-[#F7F8F5]" />
-                  <div className="h-4 bg-[#F7F8F5] rounded w-3/4" />
-                  <div className="h-4 bg-[#F7F8F5] rounded w-1/3" />
+                <div key={n} className="p-3 rounded-2xl bg-white border border-[#E2E6E2] animate-pulse flex flex-col gap-2">
+                  <div className="w-full aspect-square rounded-xl bg-[#F8F7F2]" />
+                  <div className="h-4 bg-[#F8F7F2] rounded w-3/4" />
+                  <div className="h-4 bg-[#F8F7F2] rounded w-1/3" />
                 </div>
               ))}
             </div>
@@ -255,16 +255,16 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
               </button>
             </div>
           ) : filteredItems.length === 0 ? (
-            <div className="my-16 text-center py-12 px-4 rounded-3xl bg-white border border-[#E7EAE6] shadow-xs animate-fade-in">
+            <div className="my-16 text-center py-12 px-4 rounded-3xl bg-white border border-[#E2E6E2] shadow-xs animate-fade-in">
               <UtensilsCrossed className="w-12 h-12 text-[#173F35]/50 mx-auto mb-3" />
               <h3 className="font-serif text-lg font-bold text-[#102F28]">No dishes match your selection</h3>
-              <p className="text-xs text-[#737B75] mt-1">Try another category or clear your search terms.</p>
+              <p className="text-xs text-[#5A655E] mt-1">Try another category or clear your search terms.</p>
               <button
                 onClick={() => {
                   setActiveCategory('ALL');
                   setSearchQuery('');
                 }}
-                className="mt-5 px-5 py-2.5 rounded-full bg-[#173F35] hover:bg-[#102F28] text-white text-xs font-semibold transition-all cursor-pointer active:scale-95 shadow-xs"
+                className="mt-5 px-5 py-2.5 rounded-full bg-[#173F35] hover:bg-[#102F28] text-white text-xs font-bold transition-all cursor-pointer active:scale-95 shadow-xs"
               >
                 View Full Menu
               </button>
@@ -279,11 +279,11 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
                         <Sparkles className="w-4 h-4 text-[#173F35] flex-shrink-0" />
                         <span className="truncate">{sec.name}</span>
                       </h2>
-                      <span className="flex-shrink-0 text-[11px] px-2.5 py-0.5 rounded-full bg-white border border-[#E7EAE6] text-[#737B75] font-semibold shadow-2xs">
+                      <span className="flex-shrink-0 text-[11px] px-2.5 py-0.5 rounded-full bg-white border border-[#E2E6E2] text-[#5A655E] font-bold font-mono shadow-2xs">
                         {sec.items.length} {sec.items.length === 1 ? 'dish' : 'dishes'}
                       </span>
                     </div>
-                    <div className="h-px bg-[#E7EAE6] w-full" />
+                    <div className="h-0.5 bg-gradient-to-r from-[#173F35]/25 via-[#8FA99A]/20 to-transparent w-full" />
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-4">
@@ -310,11 +310,11 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
                       <Sparkles className="w-4 h-4 text-[#173F35] flex-shrink-0" />
                       <span className="truncate">{getCategoryName(activeCategory)}</span>
                     </h2>
-                    <span className="flex-shrink-0 text-[11px] px-2.5 py-0.5 rounded-full bg-white border border-[#E7EAE6] text-[#737B75] font-semibold shadow-2xs">
+                    <span className="flex-shrink-0 text-[11px] px-2.5 py-0.5 rounded-full bg-white border border-[#E2E6E2] text-[#5A655E] font-bold font-mono shadow-2xs">
                       {filteredItems.length} {filteredItems.length === 1 ? 'dish' : 'dishes'}
                     </span>
                   </div>
-                  <div className="h-px bg-[#E7EAE6] w-full" />
+                  <div className="h-0.5 bg-gradient-to-r from-[#173F35]/25 via-[#8FA99A]/20 to-transparent w-full" />
                 </div>
               )}
 
@@ -353,15 +353,15 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
           <button
             type="button"
             onClick={handleCartButtonClick}
-            className="pointer-events-auto w-full max-w-md flex items-center justify-between gap-3 px-5 py-3.5 rounded-2xl bg-[#173F35] hover:bg-[#102F28] text-white shadow-[0_10px_30px_rgba(23,63,53,0.35)] cursor-pointer active:scale-95 transition-all"
+            className="pointer-events-auto w-full max-w-md flex items-center justify-between gap-3 px-5 py-3.5 rounded-2xl bg-[#173F35] hover:bg-[#102F28] text-white border border-[#8FA99A]/30 shadow-[0_12px_36px_rgba(23,63,53,0.38)] ring-4 ring-[#173F35]/15 cursor-pointer active:scale-95 transition-all"
           >
             <span className="inline-flex items-center gap-2.5 font-bold text-sm sm:text-base tracking-wide">
-              <ShoppingCart className="w-5 h-5 flex-shrink-0" />
+              <ShoppingCart className="w-5 h-5 flex-shrink-0 text-[#8FA99A]" />
               <span>
                 {tableNumber ? `Table ${tableNumber} Order` : 'View Cart'} ({totalCartItems} {totalCartItems === 1 ? 'Item' : 'Items'})
               </span>
             </span>
-            <span className="inline-flex items-center gap-2 font-mono font-bold text-sm sm:text-base tabular-nums border-l border-white/20 pl-3">
+            <span className="inline-flex items-center gap-2 font-mono font-black text-sm sm:text-base tabular-nums border-l border-white/20 pl-3">
               {currencySymbol}{totalCartPrice}
             </span>
           </button>

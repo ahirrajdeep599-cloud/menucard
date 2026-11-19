@@ -127,16 +127,35 @@ export function subscribeTables(onUpdate) {
  *   }
  * }
  */
+function sanitizeSessions(rawSessions) {
+  if (!rawSessions || typeof rawSessions !== 'object') return {};
+  const cleaned = {};
+  for (const [key, sess] of Object.entries(rawSessions)) {
+    if (sess && sess.status === 'expired') {
+      cleaned[key] = {
+        ...sess,
+        status: 'free',
+        codeHash: null,
+        plainCode: null,
+        sessionToken: null
+      };
+    } else {
+      cleaned[key] = sess;
+    }
+  }
+  return cleaned;
+}
+
 export async function getTableSessions() {
   try {
     const snap = await getDoc(SESSIONS_DOC_REF);
     if (snap.exists() && snap.data().sessions) {
-      return snap.data().sessions;
+      return sanitizeSessions(snap.data().sessions);
     }
     return {};
   } catch {
     const local = localStorage.getItem(LOCAL_SESSIONS_KEY);
-    return local ? JSON.parse(local) : {};
+    return local ? sanitizeSessions(JSON.parse(local)) : {};
   }
 }
 
@@ -144,18 +163,18 @@ export function subscribeSessions(onUpdate) {
   try {
     return onSnapshot(SESSIONS_DOC_REF, (snap) => {
       if (snap.exists() && snap.data().sessions) {
-        onUpdate(snap.data().sessions);
+        onUpdate(sanitizeSessions(snap.data().sessions));
       } else {
         onUpdate({});
       }
     }, (err) => {
       console.warn("Session snapshot fallback to local:", err);
       const local = localStorage.getItem(LOCAL_SESSIONS_KEY);
-      onUpdate(local ? JSON.parse(local) : {});
+      onUpdate(local ? sanitizeSessions(JSON.parse(local)) : {});
     });
   } catch {
     const local = localStorage.getItem(LOCAL_SESSIONS_KEY);
-    onUpdate(local ? JSON.parse(local) : {});
+    onUpdate(local ? sanitizeSessions(JSON.parse(local)) : {});
     return () => {};
   }
 }
@@ -367,14 +386,16 @@ export async function markBillPaid(tableId, { paymentMethod = "Cash", invoiceNum
   const now = Date.now();
   const cleanTableId = String(tableId);
 
-  // 1. Expire table session and remove local customer token
+  // 1. Reset table session to normal free state immediately so table is ready for next guests
   sessions[cleanTableId] = {
-    ...current,
-    status: "expired",
+    tableId: cleanTableId,
+    status: "free",
     codeHash: null,
     plainCode: null,
     sessionToken: null,
     sessionExpiresAt: null,
+    wrongAttempts: 0,
+    blockedUntil: null,
     billPaidAt: now
   };
 

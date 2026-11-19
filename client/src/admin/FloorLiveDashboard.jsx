@@ -32,7 +32,6 @@ export default function FloorLiveDashboard() {
   const [sessions, setSessions] = useState({});
   const [orders, setOrders] = useState([]);
   const [actionLoading, setActionLoading] = useState(null);
-  const [recentlyExpiredTable, setRecentlyExpiredTable] = useState(null);
 
   // Invoice Modal State
   const [selectedInvoice, setSelectedInvoice] = useState(null);
@@ -62,13 +61,13 @@ export default function FloorLiveDashboard() {
     const hasCookingFood = activeTableOrders.some(o => o.status === 'COOKING');
 
     let state = 'free'; // grey
-    if (session.status === 'requested') state = 'requesting'; // amber
-    else if (hasReadyFood) state = 'ready'; // blue
-    else if (session.status === 'active' || hasCookingFood || activeTableOrders.length > 0) state = 'active'; // green
+    if (hasReadyFood) state = 'ready'; // blue
+    else if (hasCookingFood) state = 'cooking'; // amber
+    else if (session.status === 'active' || activeTableOrders.length > 0) state = 'active'; // green
+    else if (session.status === 'requested') state = 'requesting'; // amber
     else if (session.status === 'blocked') state = 'blocked'; // red
-    else if (session.status === 'expired') state = 'expired';
 
-    return { session, tableOrders: activeTableOrders, allTableOrders, runningBill, state, hasReadyFood };
+    return { session, tableOrders: activeTableOrders, allTableOrders, runningBill, state, hasReadyFood, hasCookingFood };
   };
 
   const handleOpenInvoice = (tableId) => {
@@ -92,8 +91,6 @@ export default function FloorLiveDashboard() {
     setActionLoading(tableId);
     try {
       const res = await markBillPaid(tableId, { paymentMethod });
-      setRecentlyExpiredTable(tableId);
-      setTimeout(() => setRecentlyExpiredTable(null), 3000);
 
       // Auto-open invoice with PAID status for instant receipt printing!
       const settledOrders = res?.settledOrders || [];
@@ -144,11 +141,11 @@ export default function FloorLiveDashboard() {
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
               <h2 className="font-mono text-sm sm:text-base font-bold text-white tracking-wider uppercase">
-                🔒 DINING DELIGHT • {tables.length} TABLES LIVE
+                🍽️ DINING DELIGHT • {tables.length} TABLES LIVE FLOOR MAP
               </h2>
             </div>
             <p className="text-xs text-zinc-400 mt-0.5">
-              Live floor map with one-glance status rings, 4-digit verification pins & instant code expiry
+              Live floor map with real-time dining status rings, running bills & instant bill printing (Pinless Ordering)
             </p>
           </div>
         </div>
@@ -156,10 +153,9 @@ export default function FloorLiveDashboard() {
         {/* Legend */}
         <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-zinc-300">
           <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-zinc-600" /> Free</span>
-          <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" /> Requesting</span>
-          <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-400" /> Active Order</span>
+          <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-400" /> Dining • Active</span>
+          <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" /> Cooking</span>
           <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-[#2F5BFF]" /> Food Ready</span>
-          <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-rose-500" /> Blocked</span>
         </div>
       </div>
 
@@ -199,25 +195,24 @@ export default function FloorLiveDashboard() {
       {/* Live Table Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {tables.map((table) => {
-          const { session, tableOrders, runningBill, state, hasReadyFood } = getTableMeta(table.id);
-          const isExpired = recentlyExpiredTable === table.id || session.status === 'expired';
+          const { session, tableOrders, runningBill, state, hasReadyFood, hasCookingFood } = getTableMeta(table.id);
 
           // Color border based on table state
           let ringColor = 'border-zinc-700/60 bg-[#131826]';
           let statusBadge = <span className="px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-400 text-[10px] font-bold uppercase">Free</span>;
 
-          if (state === 'requesting') {
-            ringColor = 'border-amber-400/80 bg-amber-950/20 shadow-[0_0_20px_rgba(245,165,36,0.15)]';
-            statusBadge = <span className="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-black uppercase animate-pulse">Requesting</span>;
-          } else if (state === 'ready') {
+          if (state === 'ready') {
             ringColor = 'border-[#2F5BFF] bg-[#2F5BFF]/10 shadow-[0_0_20px_rgba(47,91,255,0.25)]';
             statusBadge = <span className="px-2 py-0.5 rounded-md bg-[#2F5BFF] text-white text-[10px] font-black uppercase">Food Ready</span>;
+          } else if (state === 'cooking') {
+            ringColor = 'border-amber-400/80 bg-amber-950/20 shadow-[0_0_20px_rgba(245,165,36,0.2)]';
+            statusBadge = <span className="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-black uppercase animate-pulse">Cooking</span>;
           } else if (state === 'active') {
             ringColor = 'border-emerald-500/80 bg-emerald-950/20 shadow-[0_0_20px_rgba(34,197,94,0.15)]';
-            statusBadge = <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-black uppercase">Active</span>;
-          } else if (state === 'blocked') {
-            ringColor = 'border-rose-500 bg-rose-950/30';
-            statusBadge = <span className="px-2 py-0.5 rounded-md bg-rose-500 text-white text-[10px] font-black uppercase">Blocked</span>;
+            statusBadge = <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-black uppercase">Dining • Active</span>;
+          } else if (state === 'requesting') {
+            ringColor = 'border-amber-400/80 bg-amber-950/20 shadow-[0_0_20px_rgba(245,165,36,0.15)]';
+            statusBadge = <span className="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-black uppercase animate-pulse">Order Received</span>;
           }
 
           return (
@@ -225,17 +220,6 @@ export default function FloorLiveDashboard() {
               key={table.id}
               className={`relative rounded-2xl border-2 p-4 transition-all flex flex-col justify-between overflow-hidden ${ringColor}`}
             >
-              {/* Recently Expired Stamp Animation */}
-              {isExpired && (
-                <div className="absolute inset-0 bg-black/75 backdrop-blur-[2px] z-20 flex items-center justify-center p-2 animate-fade-in">
-                  <div className="border-4 border-rose-500 rounded-xl px-4 py-2 transform -rotate-12 bg-black/80 shadow-2xl animate-bounce">
-                    <span className="font-mono text-2xl font-black text-rose-500 tracking-widest">
-                      EXPIRED
-                    </span>
-                  </div>
-                </div>
-              )}
-
               <div>
                 {/* Card Top Row */}
                 <div className="flex items-center justify-between">
@@ -250,34 +234,26 @@ export default function FloorLiveDashboard() {
                   {statusBadge}
                 </div>
 
-                {/* Verification Code or Request Info */}
+                {/* Running Status & Bill Details (Pinless Flow) */}
                 <div className="mt-3 p-2.5 rounded-xl bg-[#0B0E17] border border-[#232A3D] space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-zinc-400">Active Code:</span>
-                    {session.plainCode ? (
-                      <span className="font-mono font-black text-amber-400 tracking-widest text-sm bg-amber-400/10 px-2 py-0.5 rounded">
-                        {session.plainCode}
-                      </span>
-                    ) : session.status === 'active' ? (
-                      <span className="text-emerald-400 font-bold flex items-center gap-1">
-                        <Check className="w-3.5 h-3.5" /> Verified
-                      </span>
-                    ) : (
-                      <span className="text-zinc-600 font-mono">----</span>
-                    )}
+                    <span className="text-zinc-400">Live Status:</span>
+                    <span className={`font-semibold text-xs ${runningBill > 0 ? 'text-emerald-400 font-bold' : 'text-zinc-400'}`}>
+                      {state === 'ready' ? 'Food Ready • Serve' : state === 'cooking' ? 'In Kitchen Cooking' : runningBill > 0 ? 'Dining Active' : 'Table Available'}
+                    </span>
                   </div>
 
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-zinc-400">Running Bill:</span>
-                    <span className="font-mono font-bold text-white">
+                    <span className="font-mono font-black text-white text-sm">
                       ₹{runningBill}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-zinc-400">Order Items:</span>
-                    <span className="text-zinc-300 font-medium">
-                      {tableOrders.reduce((c, o) => c + o.items.length, 0)} dishes
+                    <span className="text-zinc-400">Active Dishes:</span>
+                    <span className="text-zinc-300 font-medium font-mono">
+                      {tableOrders.reduce((c, o) => c + (o.items ? o.items.length : 0), 0)} items
                     </span>
                   </div>
                 </div>
