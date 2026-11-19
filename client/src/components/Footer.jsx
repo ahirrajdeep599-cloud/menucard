@@ -15,15 +15,15 @@ export default function Footer({ settings }) {
   const cleanWa = whatsapp.replace(/[^0-9]/g, '');
 
   return (
-    <footer className="w-full bg-[#090909] border-t border-[#D9AD52]/20 pt-10 pb-12 px-4 sm:px-6 mt-12 text-[#FFF1D0]/70 text-xs">
+    <footer className="w-full bg-[#102F28] border-t border-[#173F35] pt-12 pb-14 px-4 sm:px-6 mt-14 text-[#8FA99A] text-xs">
       <div className="max-w-5xl mx-auto flex flex-col items-center text-center">
-        {/* Luxury Brand Title */}
-        <h4 className="font-cinzel text-lg sm:text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#FFF1D0] via-[#FFB91F] to-[#D9AD52]">
+        {/* Brand Title */}
+        <h4 className="font-serif text-xl sm:text-2xl font-bold text-white tracking-wide">
           {hotelName}
         </h4>
 
         {/* Address */}
-        <p className="mt-2.5 text-[#FFF1D0]/75 max-w-md leading-relaxed">
+        <p className="mt-2.5 text-[#EAF0EB]/80 max-w-md leading-relaxed text-xs sm:text-sm">
           {address}
         </p>
 
@@ -34,9 +34,9 @@ export default function Footer({ settings }) {
               href={googleMapsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#151515] hover:bg-[#1e1e22] text-[#FFF1D0] border border-[#D9AD52]/25 hover:border-[#D9AD52]/55 transition-all active:scale-95"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#173F35] hover:bg-[#1f5246] text-white border border-[#8FA99A]/30 transition-all active:scale-95 shadow-xs"
             >
-              <MapPin className="w-3.5 h-3.5 text-rose-400" />
+              <MapPin className="w-3.5 h-3.5 text-[#8FA99A]" />
               <span>Get Directions</span>
             </a>
           )}
@@ -44,9 +44,9 @@ export default function Footer({ settings }) {
           {phone && (
             <a
               href={`tel:${cleanPhone}`}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#151515] hover:bg-[#1e1e22] text-[#FFF1D0] border border-[#D9AD52]/25 hover:border-[#D9AD52]/55 transition-all active:scale-95"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#173F35] hover:bg-[#1f5246] text-white border border-[#8FA99A]/30 transition-all active:scale-95 shadow-xs"
             >
-              <Phone className="w-3.5 h-3.5 text-[#FFB91F]" />
+              <Phone className="w-3.5 h-3.5 text-[#8FA99A]" />
               <span>Call: {phone}</span>
             </a>
           )}
@@ -56,7 +56,7 @@ export default function Footer({ settings }) {
               href={`https://wa.me/${cleanWa}?text=Hello%20Dining%20Delight`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/65 text-emerald-300 border border-emerald-500/35 transition-all active:scale-95"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#173F35] hover:bg-[#1f5246] text-white border border-[#8FA99A]/30 transition-all active:scale-95 shadow-xs"
             >
               <MessageCircle className="w-3.5 h-3.5 text-emerald-400" />
               <span>WhatsApp</span>
@@ -65,18 +65,18 @@ export default function Footer({ settings }) {
         </div>
 
         {/* Dining Notice */}
-        <div className="mt-8 pt-5 border-t border-[#D9AD52]/15 w-full text-center text-[#FFF1D0]/60 text-xs sm:text-sm">
+        <div className="mt-8 pt-5 border-t border-[#173F35] w-full text-center text-[#EAF0EB]/70 text-xs sm:text-sm">
           <p>{diningNotice}</p>
         </div>
 
         {/* Privacy Notice Banner */}
-        <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] text-[#FFF1D0]/50">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
-          <span>Privacy & Security: This digital menu card operates touchless and does not collect or track customer personal data.</span>
+        <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] text-[#8FA99A]/80">
+          <ShieldCheck className="w-3.5 h-3.5 text-[#8FA99A] flex-shrink-0" />
+          <span>Privacy & Security: This digital menu card operates touchlessly and respects customer privacy.</span>
         </div>
 
-        <p className="mt-2.5 text-[10px] text-[#D9AD52]/65 tracking-wider uppercase">
-          © {new Date().getFullYear()} {hotelName} • Digital QR Menu
+        <p className="mt-3 text-[10px] text-[#8FA99A]/60 tracking-wider uppercase">
+          © {new Date().getFullYear()} {hotelName} • All Rights Reserved
         </p>
       </div>
     </footer>

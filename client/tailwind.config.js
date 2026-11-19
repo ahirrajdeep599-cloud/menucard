@@ -12,6 +12,24 @@ export default {
         sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
       },
       colors: {
+        forest: {
+          DEFAULT: '#173F35',
+          deep: '#102F28',
+          sage: '#8FA99A',
+          light: '#EAF0EB',
+          subtle: '#F4F7F5',
+        },
+        surface: {
+          DEFAULT: '#FFFFFF',
+          bg: '#F7F8F5',
+          card: '#FFFFFF',
+          border: '#E7EAE6',
+        },
+        ink: {
+          DEFAULT: '#202923',
+          secondary: '#737B75',
+          muted: '#9DA59F',
+        },
         luxury: {
           black: '#090909',
           dark: '#090909',
