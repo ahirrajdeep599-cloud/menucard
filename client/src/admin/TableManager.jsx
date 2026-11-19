@@ -22,6 +22,24 @@ export default function TableManager() {
   const [copiedId, setCopiedId] = useState(null);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
+  // Default to Mobile Wi-Fi IP when developing locally so phone camera scan works immediately
+  const getInitialBaseUrl = () => {
+    if (typeof window === 'undefined') return 'http://localhost:5173';
+    const stored = localStorage.getItem('dd_qr_base_url');
+    if (stored) return stored;
+    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+      return 'http://10.198.90.98:5173';
+    }
+    return window.location.origin;
+  };
+
+  const [baseUrl, setBaseUrl] = useState(getInitialBaseUrl);
+
+  const handleUpdateBaseUrl = (newUrl) => {
+    setBaseUrl(newUrl);
+    localStorage.setItem('dd_qr_base_url', newUrl);
+  };
+
   useEffect(() => {
     getTables().then(setTables);
   }, []);
@@ -59,8 +77,8 @@ export default function TableManager() {
   };
 
   const getFullTableUrl = (tableNum) => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173';
-    return `${origin}/t/${tableNum}`;
+    const cleanBase = (baseUrl || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173')).replace(/\/+$/, '');
+    return `${cleanBase}/t/${tableNum}`;
   };
 
   const handleCopy = (tableNum) => {
@@ -230,6 +248,42 @@ export default function TableManager() {
         </button>
       </form>
 
+      {/* Target URL Selector for QR Codes */}
+      <div className="p-3.5 rounded-2xl bg-[#131826] border border-[#232A3D] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-[#2F5BFF]/15 border border-[#2F5BFF]/30 flex items-center justify-center text-[#2F5BFF]">
+            <QrCode className="w-4 h-4" />
+          </div>
+          <div>
+            <h4 className="font-bold text-xs sm:text-sm text-white">QR Code Standee Destination</h4>
+            <p className="text-[11px] text-zinc-400">
+              Target for phone scanning: <span className="font-mono text-emerald-400 font-bold">{getFullTableUrl('{tableNum}')}</span>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#0B0E17] border border-[#232A3D] text-xs">
+          <button
+            type="button"
+            onClick={() => handleUpdateBaseUrl('http://10.198.90.98:5173')}
+            className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
+              baseUrl.includes('10.198.90.98') ? 'bg-[#2F5BFF] text-white shadow-xs' : 'text-zinc-400 hover:text-white'
+            }`}
+          >
+            📱 Mobile Wi-Fi (10.198.90.98)
+          </button>
+          <button
+            type="button"
+            onClick={() => handleUpdateBaseUrl(window.location.origin)}
+            className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
+              !baseUrl.includes('10.198.90.98') ? 'bg-[#2F5BFF] text-white shadow-xs' : 'text-zinc-400 hover:text-white'
+            }`}
+          >
+            💻 Localhost
+          </button>
+        </div>
+      </div>
+
       {/* Tables Floor Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
         {tables.map((table) => {
@@ -332,6 +386,28 @@ export default function TableManager() {
               Scan from customer phone to open table-bound menu
             </p>
 
+            {/* Quick URL Switcher between Mobile Wi-Fi and Localhost */}
+            <div className="flex items-center justify-center gap-1.5 p-1 rounded-xl bg-[#0B0E17] border border-[#232A3D] text-[11px]">
+              <button
+                type="button"
+                onClick={() => handleUpdateBaseUrl('http://10.198.90.98:5173')}
+                className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                  baseUrl.includes('10.198.90.98') ? 'bg-[#2F5BFF] text-white shadow-xs' : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                📱 Mobile Wi-Fi (10.198.90.98)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleUpdateBaseUrl(window.location.origin)}
+                className={`px-3 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                  !baseUrl.includes('10.198.90.98') ? 'bg-[#2F5BFF] text-white shadow-xs' : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                💻 Localhost
+              </button>
+            </div>
+
             <div className="p-4 bg-white rounded-2xl mx-auto inline-block shadow-lg">
               <QRCodeSVG
                 value={getFullTableUrl(selectedTable.number)}
@@ -341,7 +417,7 @@ export default function TableManager() {
               />
             </div>
 
-            <p className="font-mono text-xs text-[#2F5BFF] break-all bg-[#0B0E17] p-2.5 rounded-xl border border-[#232A3D]">
+            <p className="font-mono text-xs text-emerald-400 font-bold break-all bg-[#0B0E17] p-2.5 rounded-xl border border-[#232A3D]">
               {getFullTableUrl(selectedTable.number)}
             </p>
 
