@@ -6,12 +6,7 @@ import MenuItemCard from '../components/MenuItemCard';
 import GoogleReviewSection from '../components/GoogleReviewSection';
 import Footer from '../components/Footer';
 import ItemDetailModal from '../components/ItemDetailModal';
-import CartModal from '../components/CartModal';
-import WaiterOrderModal from '../components/WaiterOrderModal';
-import TableVerificationModal from '../components/TableVerificationModal';
 import TableCartDrawer from '../components/TableCartDrawer';
-import OrderTrackingSheet from '../components/OrderTrackingSheet';
-import IsometricStorySection from '../components/IsometricStorySection';
 import { api } from '../utils/api';
 import defaultMenuData from '../data/defaultMenu.json';
 import { 
@@ -68,7 +63,7 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
   // Table Ordering States
   const [activeTableNumber, setActiveTableNumber] = useState(tableNumber ? String(tableNumber) : '');
   const [showTableCartDrawer, setShowTableCartDrawer] = useState(false);
-  const [tableOrders, setTableOrders] = useState([]);
+  const [orderSuccess, setOrderSuccess] = useState(null);
 
   const menuContainerRef = useRef(null);
   const currencySymbol = data.settings?.currencySymbol || '₹';
@@ -270,20 +265,6 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
           totalResults={filteredItems.length}
         />
 
-        {/* Live Table Order Tracking Status if Table has active orders */}
-        {tableOrders.length > 0 && (
-          <div className="max-w-5xl mx-auto px-3 sm:px-6 w-full">
-            <OrderTrackingSheet
-              tableNumber={activeTableNumber || tableNumber}
-              orders={tableOrders}
-              onAddMoreDishes={() => handleSelectCategory('ALL')}
-            />
-          </div>
-        )}
-
-        {/* 5-Step Story Section explaining table ordering */}
-        <IsometricStorySection />
-
         {/* Menu Cards Display */}
         <main className="max-w-5xl mx-auto px-3 sm:px-6 py-4 w-full">
           {loading ? (
@@ -434,6 +415,31 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
         />
       )}
 
+      {/* Floating Order Sent Success Toast (Auto-dismisses in 5s) */}
+      {orderSuccess && (
+        <div className="fixed top-5 inset-x-4 z-50 max-w-md mx-auto p-3.5 rounded-2xl bg-[#131826] border-2 border-emerald-500 shadow-[0_12px_40px_rgba(0,0,0,0.9)] flex items-center justify-between gap-3 animate-slide-up">
+          <div className="flex items-center gap-3">
+            <span className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center font-bold text-lg flex-shrink-0">
+              ✓
+            </span>
+            <div>
+              <h4 className="font-bold text-sm text-white">
+                Order Sent for Table {orderSuccess.tableId}!
+              </h4>
+              <p className="text-xs text-zinc-300">
+                {orderSuccess.orderNumber} • Waiter will confirm and serve your food.
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => setOrderSuccess(null)}
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 text-xs font-bold cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* Unified Table Cart Drawer (Customer enters Table No. and sends order to waiter - ZERO PIN needed!) */}
       <TableCartDrawer
         isOpen={showTableCartDrawer}
@@ -445,7 +451,12 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
         onClearCart={handleClearCart}
         onOrderPlaced={(newOrder) => {
           if (newOrder?.tableId) setActiveTableNumber(String(newOrder.tableId));
-          setTableOrders(prev => [newOrder, ...prev]);
+          setOrderSuccess({
+            tableId: newOrder.tableId,
+            orderNumber: newOrder.orderNumber,
+            total: newOrder.total
+          });
+          setTimeout(() => setOrderSuccess(null), 5000);
         }}
         menuItems={data.items || []}
       />
