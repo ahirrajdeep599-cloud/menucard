@@ -8,12 +8,9 @@ import {
   Receipt,
   FileText,
   Sparkles,
-  MapPin,
-  Camera,
-  QrCode
+  MapPin
 } from 'lucide-react';
 import { createTableOrder } from '../utils/tableOrderingService';
-import TableQrScannerModal from './TableQrScannerModal';
 
 export default function TableCartDrawer({
   isOpen,
@@ -27,17 +24,8 @@ export default function TableCartDrawer({
   menuItems = []
 }) {
   const activeTable = tableNumber || (typeof window !== 'undefined' ? (sessionStorage.getItem('dd_active_table') || localStorage.getItem('dd_active_table')) : null);
-  const [selectedTable, setSelectedTable] = useState(activeTable ? String(activeTable) : '1');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [isScannerOpen, setIsScannerOpen] = useState(false);
-  const [showManualSelection, setShowManualSelection] = useState(false);
-
-  useEffect(() => {
-    if (activeTable) {
-      setSelectedTable(String(activeTable));
-    }
-  }, [activeTable]);
 
   if (!isOpen) return null;
 
@@ -46,22 +34,15 @@ export default function TableCartDrawer({
   const grandTotal = subtotal; // 0% GST
   const totalItemCount = cartItems.reduce((sum, { quantity }) => sum + quantity, 0);
 
-  const handlePlaceOrder = async (overrideTable = null) => {
+  const handlePlaceOrder = async () => {
     if (cartItems.length === 0) return;
 
-    // If table is not confirmed yet and manual mode wasn't requested, open camera scanner
-    const resolvedTable = overrideTable || activeTable || (showManualSelection ? selectedTable : null);
-    if (!resolvedTable) {
-      setIsScannerOpen(true);
+    if (!activeTable) {
+      setError("Please scan the QR code standee on your dining table to place order.");
       return;
     }
 
-    const finalTable = String(resolvedTable).trim();
-    if (!finalTable) {
-      setError("Please scan your table QR standee before placing order.");
-      return;
-    }
-
+    const finalTable = String(activeTable).trim();
     setLoading(true);
     setError(null);
 
@@ -79,12 +60,6 @@ export default function TableCartDrawer({
         menuItems
       });
 
-      // Bind active table to this session
-      try {
-        sessionStorage.setItem('dd_active_table', finalTable);
-        localStorage.setItem('dd_active_table', finalTable);
-      } catch {}
-
       onClearCart();
       onOrderPlaced(newOrder);
       onClose();
@@ -93,17 +68,6 @@ export default function TableCartDrawer({
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleScannerSuccess = (scannedTableNum) => {
-    setIsScannerOpen(false);
-    setSelectedTable(String(scannedTableNum));
-    try {
-      sessionStorage.setItem('dd_active_table', String(scannedTableNum));
-      localStorage.setItem('dd_active_table', String(scannedTableNum));
-    } catch {}
-    // Automatically submit order for the verified table!
-    handlePlaceOrder(String(scannedTableNum));
   };
 
   return (
@@ -127,7 +91,7 @@ export default function TableCartDrawer({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="font-serif text-base sm:text-lg font-bold text-[#102F28]">
-                  Table {activeTable || selectedTable || '...'} Order
+                  {activeTable ? `Table ${activeTable} Order` : 'Dine-In Cart'}
                 </h3>
                 <span className="text-[10px] bg-[#EAF0EB] text-[#173F35] px-2 py-0.5 rounded-full font-bold">
                   Direct Order
@@ -147,7 +111,7 @@ export default function TableCartDrawer({
           </button>
         </div>
 
-        {/* Table Number Display / Scanner Prompt */}
+        {/* Table Status Section */}
         <div className="px-5 py-3 bg-[#F8F7F2] border-b border-[#E2E6E2]">
           {activeTable ? (
             <div className="flex items-center justify-between p-3 rounded-2xl bg-white border border-[#E2E6E2] shadow-xs">
@@ -164,95 +128,23 @@ export default function TableCartDrawer({
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 flex-shrink-0">
-                <span className="text-[11px] font-bold text-[#173F35] bg-[#EAF0EB] px-2.5 py-1 rounded-lg border border-[#8FA99A]/40 flex items-center gap-1">
-                  <span>🔒 Locked</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    sessionStorage.removeItem('dd_active_table');
-                    localStorage.removeItem('dd_active_table');
-                    setSelectedTable('1');
-                    setIsScannerOpen(true);
-                  }}
-                  className="text-[10px] font-bold text-[#173F35] hover:text-[#102F28] hover:underline px-1.5 py-1 flex items-center gap-1 cursor-pointer"
-                  title="Scan a different table standee"
-                >
-                  <Camera className="w-3 h-3" />
-                  <span>Re-scan</span>
-                </button>
-              </div>
-            </div>
-          ) : showManualSelection ? (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-[#102F28] flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-[#173F35]" />
-                  <span>Select Your Table Number:</span>
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setIsScannerOpen(true)}
-                  className="text-[11px] font-bold text-[#173F35] flex items-center gap-1 hover:underline cursor-pointer"
-                >
-                  <Camera className="w-3.5 h-3.5 text-[#173F35]" />
-                  <span>Scan QR instead</span>
-                </button>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min="1"
-                  max="50"
-                  value={selectedTable}
-                  onChange={(e) => setSelectedTable(e.target.value)}
-                  placeholder="e.g. 4"
-                  className="w-18 px-3 py-1.5 rounded-xl bg-white border border-[#E2E6E2] text-[#173F35] text-center font-bold text-sm focus:outline-none focus:border-[#173F35]"
-                />
-                <div className="flex items-center gap-1.5 overflow-x-auto py-1 scrollbar-none flex-1">
-                  {['1', '2', '3', '4', '5', '6', '7', '8'].map((tNum) => (
-                    <button
-                      key={tNum}
-                      type="button"
-                      onClick={() => setSelectedTable(tNum)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex-shrink-0 ${
-                        selectedTable === tNum
-                          ? 'bg-[#173F35] text-white shadow-xs'
-                          : 'bg-white text-[#5A655E] hover:text-[#102F28] border border-[#E2E6E2]'
-                      }`}
-                    >
-                      T-{tNum}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <span className="text-[11px] font-bold text-[#173F35] bg-[#EAF0EB] px-2.5 py-1 rounded-lg border border-[#8FA99A]/40 flex items-center gap-1">
+                <span>🔒 Table Locked</span>
+              </span>
             </div>
           ) : (
-            <div className="p-3 rounded-2xl bg-white border border-[#E2E6E2] shadow-xs flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-[#EAF0EB] text-[#173F35] flex items-center justify-center font-bold text-xs flex-shrink-0">
-                  <QrCode className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <h4 className="font-serif font-bold text-xs sm:text-sm text-[#102F28] truncate">
-                    Table Standee Required
-                  </h4>
-                  <p className="text-[10px] text-[#5A655E] truncate">
-                    Scan table QR to lock your table and place order
-                  </p>
-                </div>
+            <div className="p-3 rounded-2xl bg-white border border-[#E2E6E2] shadow-xs flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-[#EAF0EB] text-[#173F35] flex items-center justify-center font-bold text-xs flex-shrink-0">
+                <MapPin className="w-4 h-4" />
               </div>
-
-              <button
-                type="button"
-                onClick={() => setIsScannerOpen(true)}
-                className="px-3 py-2 rounded-xl bg-[#173F35] hover:bg-[#102F28] text-white font-bold text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition-all cursor-pointer flex-shrink-0"
-              >
-                <Camera className="w-3.5 h-3.5 text-[#8FA99A]" />
-                <span>Scan QR</span>
-              </button>
+              <div>
+                <h4 className="font-serif font-bold text-xs text-[#102F28]">
+                  Dine-In Table QR Required
+                </h4>
+                <p className="text-[10px] text-[#5A655E]">
+                  Scan your dining table standee with your phone camera to order.
+                </p>
+              </div>
             </div>
           )}
         </div>
@@ -374,9 +266,13 @@ export default function TableCartDrawer({
             {/* Confirm & Send Order to Waiter Button */}
             <button
               type="button"
-              onClick={() => handlePlaceOrder()}
-              disabled={loading}
-              className="w-full py-3.5 rounded-2xl bg-[#173F35] hover:bg-[#102F28] text-white font-bold text-sm sm:text-base tracking-wide shadow-md active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
+              onClick={handlePlaceOrder}
+              disabled={loading || !activeTable}
+              className={`w-full py-3.5 rounded-2xl font-bold text-sm sm:text-base tracking-wide shadow-md active:scale-95 transition-all flex items-center justify-center gap-2 ${
+                activeTable
+                  ? 'bg-[#173F35] hover:bg-[#102F28] text-white cursor-pointer'
+                  : 'bg-zinc-200 text-zinc-500 cursor-not-allowed'
+              }`}
             >
               {loading ? (
                 <span>Sending to Waiter...</span>
@@ -385,32 +281,13 @@ export default function TableCartDrawer({
                   <Sparkles className="w-4 h-4 text-[#8FA99A]" />
                   <span>Send Order to Waiter for Table {activeTable} (₹{grandTotal})</span>
                 </>
-              ) : showManualSelection ? (
-                <>
-                  <Sparkles className="w-4 h-4 text-[#8FA99A]" />
-                  <span>Send Order to Waiter for Table {selectedTable || '...'} (₹{grandTotal})</span>
-                </>
               ) : (
-                <>
-                  <Camera className="w-4 h-4 text-[#8FA99A]" />
-                  <span>Scan Table QR to Place Order (₹{grandTotal})</span>
-                </>
+                <span>Scan Table QR Standee to Place Order</span>
               )}
             </button>
           </div>
         )}
       </div>
-
-      {/* Table QR Camera Scanner Modal */}
-      <TableQrScannerModal
-        isOpen={isScannerOpen}
-        onClose={() => setIsScannerOpen(false)}
-        onSuccess={handleScannerSuccess}
-        onManualSelect={() => {
-          setIsScannerOpen(false);
-          setShowManualSelection(true);
-        }}
-      />
     </div>
   );
 }
