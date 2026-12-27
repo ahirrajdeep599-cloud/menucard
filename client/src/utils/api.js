@@ -1,6 +1,6 @@
 import defaultMenuData from '../data/defaultMenu.json';
 import {
-  auth,
+  getCurrentAdminUser,
   getFirebaseMenu,
   saveFirebaseMenu,
   subscribeToMenu,
@@ -88,8 +88,9 @@ export const api = {
   },
 
   verifyToken: async () => {
-    if (auth.currentUser) {
-      return { authenticated: true, user: { uid: auth.currentUser.uid, email: auth.currentUser.email } };
+    const user = await getCurrentAdminUser();
+    if (user) {
+      return { authenticated: true, user };
     }
     throw new Error('Unauthorized');
   },

@@ -1,12 +1,22 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import CustomerMenuView from './views/CustomerMenuView';
-import AdminDashboard from './admin/AdminDashboard';
-import AdminLogin from './admin/AdminLogin';
-import { api } from './utils/api';
 import { subscribeAdminAuth } from './utils/firebase';
 
+const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
+const AdminLogin = lazy(() => import('./admin/AdminLogin'));
+
+function AdminLoader({ text = 'Loading Admin Portal...' }) {
+  return (
+    <div className="min-h-screen bg-[#08090d] flex items-center justify-center text-zinc-400 text-sm">
+      <div className="flex items-center gap-2">
+        <div className="w-4 h-4 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
+        <span>{text}</span>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
-  // Parse route: 'customer' | 'admin'
   const parseCurrentRoute = () => {
     if (typeof window === 'undefined') return 'customer';
 
@@ -24,7 +34,6 @@ export default function App() {
   const [adminUser, setAdminUser] = useState(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
 
-  // Subscribe to Firebase Auth state for Owner Admin
   useEffect(() => {
     if (view !== 'admin') {
       setCheckingAuth(false);
@@ -44,6 +53,7 @@ export default function App() {
 
   const handleLogout = async () => {
     try {
+      const { api } = await import('./utils/api');
       await api.logout();
     } catch {
       // ignore
@@ -51,7 +61,6 @@ export default function App() {
     setAdminUser(null);
   };
 
-  // Listen to browser navigation changes
   useEffect(() => {
     const handleLocationChange = () => {
       setView(parseCurrentRoute());
@@ -65,7 +74,6 @@ export default function App() {
     };
   }, []);
 
-  // Set document title & metadata based on active view
   useEffect(() => {
     let robotsMeta = document.querySelector('meta[name="robots"]');
     if (!robotsMeta) {
@@ -93,37 +101,34 @@ export default function App() {
     setView('customer');
   };
 
-  // 1. OWNER ADMIN VIEW (/admin or #admin)
+  // 1. OWNER ADMIN VIEW (/admin or #admin) - lazy loaded only when visited
   if (view === 'admin') {
     if (checkingAuth) {
-      return (
-        <div className="min-h-screen bg-[#08090d] flex items-center justify-center text-zinc-400 text-sm">
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
-            <span>Verifying Firebase session...</span>
-          </div>
-        </div>
-      );
+      return <AdminLoader text="Verifying Firebase session..." />;
     }
 
     if (!adminUser) {
       return (
-        <AdminLogin
-          onLoginSuccess={(user) => setAdminUser(user)}
-          onBackToMenu={navigateToCustomer}
-        />
+        <Suspense fallback={<AdminLoader />}>
+          <AdminLogin
+            onLoginSuccess={(user) => setAdminUser(user)}
+            onBackToMenu={navigateToCustomer}
+          />
+        </Suspense>
       );
     }
 
     return (
-      <AdminDashboard
-        onLogout={handleLogout}
-        onViewCustomerMenu={navigateToCustomer}
-      />
+      <Suspense fallback={<AdminLoader />}>
+        <AdminDashboard
+          onLogout={handleLogout}
+          onViewCustomerMenu={navigateToCustomer}
+        />
+      </Suspense>
     );
   }
 
-  // 2. CUSTOMER MENU (With Show-to-Waiter Selection)
+  // 2. CUSTOMER MENU (Fast initial load, zero admin/auth code bundled)
   return (
     <CustomerMenuView onNavigateAdmin={navigateToAdmin} />
   );

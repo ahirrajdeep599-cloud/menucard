@@ -99,6 +99,8 @@ export default function HeroSection({ settings, onExploreClick }) {
                   <img
                     src={safeLogoUrl}
                     alt={hotelName}
+                    fetchPriority="high"
+                    decoding="async"
                     className="w-full h-full object-cover rounded-full bg-black"
                     onError={(e) => {
                       const fallback = '/uploads/branding/olivea-logo.jpg';
@@ -212,6 +214,8 @@ export default function HeroSection({ settings, onExploreClick }) {
                 <img
                   src={ambiancePhoto}
                   alt={`${hotelName} Interior Ambiance`}
+                  fetchPriority="high"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                   onError={(e) => {
                     e.target.src = '/uploads/branding/olivea-ambiance.jpg';

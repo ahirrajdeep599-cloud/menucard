@@ -1,17 +1,3 @@
-import { initializeApp } from "firebase/app";
-import {
-  getAuth,
-  signInWithEmailAndPassword,
-  signOut,
-  onAuthStateChanged
-} from "firebase/auth";
-import {
-  getFirestore,
-  doc,
-  getDoc,
-  setDoc,
-  onSnapshot
-} from "firebase/firestore";
 import defaultMenuData from "../data/defaultMenu.json";
 import { sanitizeDeepObject } from "./security";
 
@@ -37,21 +23,45 @@ const firebaseConfig = {
   measurementId: import.meta?.env?.VITE_FIREBASE_MEASUREMENT_ID || "G-TYWTN7544G"
 };
 
-// Initialize Firebase App, Auth, and Firestore
-const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
-export const db = getFirestore(app);
-
 const COLLECTION_NAME = "restaurant";
 const DOC_ID = "olivea_cafe_menu_v4";
 
-export const menuDocRef = doc(db, COLLECTION_NAME, DOC_ID);
+let cachedApp = null;
+let cachedDb = null;
+let cachedAuth = null;
+
+async function getFirebaseApp() {
+  if (cachedApp) return cachedApp;
+  const { initializeApp, getApps } = await import("firebase/app");
+  cachedApp = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
+  return cachedApp;
+}
+
+async function getFirestoreContext() {
+  const app = await getFirebaseApp();
+  const firestore = await import("firebase/firestore");
+  if (!cachedDb) {
+    cachedDb = firestore.getFirestore(app);
+  }
+  const menuDocRef = firestore.doc(cachedDb, COLLECTION_NAME, DOC_ID);
+  return { db: cachedDb, menuDocRef, ...firestore };
+}
+
+async function getAuthContext() {
+  const app = await getFirebaseApp();
+  const firebaseAuth = await import("firebase/auth");
+  if (!cachedAuth) {
+    cachedAuth = firebaseAuth.getAuth(app);
+  }
+  return { auth: cachedAuth, ...firebaseAuth };
+}
 
 /**
- * Firebase Email/Password Admin Authentication
+ * Firebase Email/Password Admin Authentication (loaded only for #admin)
  */
 export async function loginAdminWithEmail(email, password) {
   try {
+    const { auth, signInWithEmailAndPassword } = await getAuthContext();
     const cred = await signInWithEmailAndPassword(auth, String(email || "").trim(), password);
     return {
       authenticated: true,
@@ -69,21 +79,45 @@ export async function loginAdminWithEmail(email, password) {
 }
 
 export async function logoutAdmin() {
+  const { auth, signOut } = await getAuthContext();
   await signOut(auth);
 }
 
+export async function getCurrentAdminUser() {
+  const { auth } = await getAuthContext();
+  if (!auth.currentUser) return null;
+  return { uid: auth.currentUser.uid, email: auth.currentUser.email };
+}
+
 export function subscribeAdminAuth(callback) {
-  return onAuthStateChanged(auth, (user) => {
-    callback(user ? { uid: user.uid, email: user.email } : null);
-  });
+  let cancelled = false;
+  let unsub = null;
+
+  getAuthContext()
+    .then(({ auth, onAuthStateChanged }) => {
+      if (cancelled) return;
+      unsub = onAuthStateChanged(auth, (user) => {
+        callback(user ? { uid: user.uid, email: user.email } : null);
+      });
+    })
+    .catch(() => {
+      if (!cancelled) callback(null);
+    });
+
+  return () => {
+    cancelled = true;
+    if (typeof unsub === "function") unsub();
+  };
 }
 
 /**
- * Seed Firestore menu document only when authenticated as Admin (never unauthenticated)
+ * Seed Firestore menu document only when authenticated as Admin
  */
 export async function ensureInitialMenuSeeded() {
-  if (!auth.currentUser) return null;
   try {
+    const { auth } = await getAuthContext();
+    if (!auth.currentUser) return null;
+    const { menuDocRef, getDoc, setDoc } = await getFirestoreContext();
     const snap = await getDoc(menuDocRef);
     if (!snap.exists() || !Array.isArray(snap.data()?.items) || snap.data().items.length === 0) {
       const cleanSeed = sanitizeDeepObject(JSON.parse(JSON.stringify(defaultMenuData)));
@@ -99,11 +133,11 @@ export async function ensureInitialMenuSeeded() {
 }
 
 /**
- * Fetch menu data from Firebase Firestore (Read-only for public customers).
- * Falls back cleanly to bundled defaultMenuData if Firestore document is absent.
+ * Fetch menu data from Firebase Firestore (Read-only for public customers)
  */
 export async function getFirebaseMenu() {
   try {
+    const { menuDocRef, getDoc } = await getFirestoreContext();
     const snap = await getDoc(menuDocRef);
     if (snap.exists()) {
       const data = snap.data();
@@ -122,10 +156,12 @@ export async function getFirebaseMenu() {
  * Save updated menu data to Firebase Firestore (Admin Auth required)
  */
 export async function saveFirebaseMenu(updatedData) {
+  const { auth } = await getAuthContext();
   if (!auth.currentUser) {
     throw new Error("Authentication required. Please sign in as admin first.");
   }
   try {
+    const { menuDocRef, setDoc } = await getFirestoreContext();
     const cleanData = sanitizeDeepObject(JSON.parse(JSON.stringify(updatedData)));
     cleanData.updatedAt = new Date().toISOString();
     await setDoc(menuDocRef, cleanData);
@@ -140,22 +176,36 @@ export async function saveFirebaseMenu(updatedData) {
 }
 
 /**
- * Real-time listener for customer menu
+ * Real-time listener for customer menu (loaded asynchronously after initial paint)
  */
 export function subscribeToMenu(onUpdate) {
-  try {
-    return onSnapshot(menuDocRef, (snap) => {
-      if (snap.exists()) {
-        const data = snap.data();
-        if (data && Array.isArray(data.items) && data.items.length > 0) {
-          onUpdate(data);
+  let cancelled = false;
+  let unsub = null;
+
+  getFirestoreContext()
+    .then(({ menuDocRef, onSnapshot }) => {
+      if (cancelled) return;
+      unsub = onSnapshot(
+        menuDocRef,
+        (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            if (data && Array.isArray(data.items) && data.items.length > 0) {
+              onUpdate(data);
+            }
+          }
+        },
+        (error) => {
+          if (import.meta.env?.DEV) console.warn("Firestore snapshot error:", error);
         }
-      }
-    }, (error) => {
-      if (import.meta.env?.DEV) console.warn("Firestore snapshot error:", error);
+      );
+    })
+    .catch((e) => {
+      if (import.meta.env?.DEV) console.warn("Could not subscribe to Firestore:", e);
     });
-  } catch (e) {
-    if (import.meta.env?.DEV) console.warn("Could not subscribe to Firestore:", e);
-    return () => {};
-  }
+
+  return () => {
+    cancelled = true;
+    if (typeof unsub === "function") unsub();
+  };
 }

@@ -93,14 +93,21 @@
           "closes": "23:00"
         }
       ],
-      "hasMenu": "https://diningdelightmulticusine.netlify.app/"
+      "hasMenu": "https://oliveacafe.netlify.app/"
     }
     </script>
 
-    <!-- Google Fonts: Playfair Display (Luxury Serif) & Plus Jakarta Sans (Clean Modern Body) -->
+    <!-- Preload Above-the-Fold Hero Assets -->
+    <link rel="preload" as="image" href="/uploads/branding/olivea-ambiance.jpg" fetchpriority="high" />
+    <link rel="preload" as="image" href="/uploads/branding/olivea-logo.jpg" fetchpriority="high" />
+
+    <!-- Google Fonts: Slim weights with swap so text renders immediately -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet">
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    >
   </head>
   <body class="bg-[#FFFFFF] text-[#202923] font-sans antialiased selection:bg-[#173F35]/20 selection:text-[#173F35] min-h-screen">
     <div id="root"></div>
