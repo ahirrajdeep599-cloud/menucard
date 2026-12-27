@@ -249,7 +249,10 @@ async function runSecurityTests() {
   const resRelogin = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: 'admin547', password: 'owner92744!@' })
+    body: JSON.stringify({
+      identifier: process.env.ADMIN_USERNAME || 'olivea_admin',
+      password: process.env.ADMIN_TEST_PASSWORD || ''
+    })
   });
   const reloginJson = await resRelogin.json();
 

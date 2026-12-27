@@ -25,6 +25,7 @@ const firebaseConfig = {
 
 const COLLECTION_NAME = "restaurant";
 const DOC_ID = "olivea_cafe_menu_v4";
+export const ADMIN_UID = "UTzpnRq9ilSdnUNBR8Qdr8NpXep2";
 
 let cachedApp = null;
 let cachedDb = null;
@@ -61,8 +62,12 @@ async function getAuthContext() {
  */
 export async function loginAdminWithEmail(email, password) {
   try {
-    const { auth, signInWithEmailAndPassword } = await getAuthContext();
+    const { auth, signInWithEmailAndPassword, signOut } = await getAuthContext();
     const cred = await signInWithEmailAndPassword(auth, String(email || "").trim(), password);
+    if (cred.user.uid !== ADMIN_UID) {
+      await signOut(auth);
+      throw new Error("Unauthorized: This account is not permitted to access the Admin Portal.");
+    }
     return {
       authenticated: true,
       user: {
@@ -71,6 +76,9 @@ export async function loginAdminWithEmail(email, password) {
       }
     };
   } catch (err) {
+    if (err?.message?.startsWith("Unauthorized:")) {
+      throw err;
+    }
     if (err?.code === "auth/too-many-requests") {
       throw new Error("Too many failed login attempts. Please try again later.");
     }
@@ -85,7 +93,7 @@ export async function logoutAdmin() {
 
 export async function getCurrentAdminUser() {
   const { auth } = await getAuthContext();
-  if (!auth.currentUser) return null;
+  if (!auth.currentUser || auth.currentUser.uid !== ADMIN_UID) return null;
   return { uid: auth.currentUser.uid, email: auth.currentUser.email };
 }
 
@@ -97,7 +105,11 @@ export function subscribeAdminAuth(callback) {
     .then(({ auth, onAuthStateChanged }) => {
       if (cancelled) return;
       unsub = onAuthStateChanged(auth, (user) => {
-        callback(user ? { uid: user.uid, email: user.email } : null);
+        if (user && user.uid === ADMIN_UID) {
+          callback({ uid: user.uid, email: user.email });
+        } else {
+          callback(null);
+        }
       });
     })
     .catch(() => {
@@ -116,7 +128,7 @@ export function subscribeAdminAuth(callback) {
 export async function ensureInitialMenuSeeded() {
   try {
     const { auth } = await getAuthContext();
-    if (!auth.currentUser) return null;
+    if (!auth.currentUser || auth.currentUser.uid !== ADMIN_UID) return null;
     const { menuDocRef, getDoc, setDoc } = await getFirestoreContext();
     const snap = await getDoc(menuDocRef);
     if (!snap.exists() || !Array.isArray(snap.data()?.items) || snap.data().items.length === 0) {
@@ -157,7 +169,7 @@ export async function getFirebaseMenu() {
  */
 export async function saveFirebaseMenu(updatedData) {
   const { auth } = await getAuthContext();
-  if (!auth.currentUser) {
+  if (!auth.currentUser || auth.currentUser.uid !== ADMIN_UID) {
     throw new Error("Authentication required. Please sign in as admin first.");
   }
   try {

@@ -16,9 +16,10 @@ dist/
 build/
 client/dist/
 
-# Auto backups & audit dumps
+# Auto backups, local DB & audit dumps
 server/backups/
 server/data/audit_log.json
+server/data/db.json
 
 # Logs & temp files
 *.log

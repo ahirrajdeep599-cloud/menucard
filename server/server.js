@@ -195,11 +195,15 @@ const upload = multer({
 
     // Explicitly block SVG and non-raster formats
     if (!allowedExts.includes(ext)) {
-      return cb(new Error('Invalid file type. Only JPG, PNG, and WebP raster images are allowed. SVG is blocked for security.'));
+      const err = new Error('Invalid file type. Only JPG, PNG, and WebP raster images are allowed. SVG is blocked for security.');
+      err.status = 400;
+      return cb(err);
     }
 
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) {
-      return cb(new Error('Invalid image MIME type.'));
+      const err = new Error('Invalid image MIME type.');
+      err.status = 400;
+      return cb(err);
     }
 
     cb(null, true);
@@ -244,6 +248,11 @@ function authMiddleware(req, res, next) {
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
     const db = readDb();
+
+    // Enforce owner role authorization
+    if (decoded.role !== 'owner') {
+      return res.status(403).json({ error: 'Forbidden: Owner admin role required.' });
+    }
 
     // Check if session has been invalidated server-side
     const currentSessionVersion = db.admin?.sessionVersion || 1;
@@ -357,7 +366,7 @@ app.post('/api/auth/login', loginLimiter, (req, res) => {
 
   const token = jwt.sign(
     {
-      sub: db.admin.username || 'admin547',
+      sub: db.admin.username || 'olivea_admin',
       role: 'owner',
       sessionVersion
     },
@@ -862,9 +871,14 @@ app.use((err, req, res, next) => {
     stack: err.stack
   });
 
-  // Client gets clean, safe generic error message
-  res.status(err.status || 500).json({
-    error: err.message && !IS_PROD ? err.message : 'An unexpected error occurred. Please try again later.'
+  // Handle Multer upload limit / file filter errors cleanly as 400
+  const statusCode = err instanceof multer.MulterError ? 400 : (err.status || 500);
+  const safeMsg = (statusCode === 400 || (!IS_PROD && err.message))
+    ? err.message
+    : 'An unexpected error occurred. Please try again later.';
+
+  res.status(statusCode).json({
+    error: safeMsg
   });
 });
 

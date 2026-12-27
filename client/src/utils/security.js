@@ -10,6 +10,8 @@ const MAX_DATA_URL_LENGTH = 150000; // ~110 KB cap to protect Firestore 1 MiB do
 export function sanitizeText(value, maxLength = 300) {
   if (typeof value !== "string") return "";
   return value
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
+    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, "")
     .replace(/<[^>]*>?/gm, "")
     .replace(/javascript\s*:/gi, "")
     .replace(/on\w+\s*=/gi, "")

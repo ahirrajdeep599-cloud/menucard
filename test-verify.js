@@ -21,7 +21,10 @@ async function runTests() {
   const resLogin = await fetch('http://localhost:5000/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: 'admin547', password: 'owner92744!@' })
+    body: JSON.stringify({
+      identifier: process.env.ADMIN_USERNAME || 'olivea_admin',
+      password: process.env.ADMIN_TEST_PASSWORD || ''
+    })
   });
   const loginData = await resLogin.json();
   console.log('3. Admin Login API:', loginData.token ? 'PASSED (JWT Token Issued)' : 'FAILED');
