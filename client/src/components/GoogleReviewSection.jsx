@@ -5,6 +5,7 @@ import confetti from 'canvas-confetti';
 import { sanitizeUrl } from '../utils/security';
 
 const OFFICIAL_GOOGLE_REVIEW_URL = "https://search.google.com/local/writereview?placeid=ChIJ7YyN2UKx5zsRmjazahDWKFo";
+const launchConfetti = confetti.create(null, { resize: true, useWorker: false });
 
 export default function GoogleReviewSection({
   googleReviewUrl,
@@ -25,7 +26,7 @@ export default function GoogleReviewSection({
   const handleStarClick = (rating) => {
     setSelectedStars(rating);
     try {
-      confetti({
+      launchConfetti({
         particleCount: 50,
         spread: 60,
         origin: { y: 0.8 },
@@ -38,7 +39,7 @@ export default function GoogleReviewSection({
 
   const handleReviewClick = () => {
     try {
-      confetti({
+      launchConfetti({
         particleCount: 75,
         spread: 80,
         origin: { y: 0.85 },

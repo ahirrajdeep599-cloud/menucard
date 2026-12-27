@@ -55,7 +55,7 @@ export default function Footer({ settings }) {
 
           {whatsapp && (
             <a
-              href={`https://wa.me/${cleanWa}?text=Hello%20Dining%20Delight`}
+              href={`https://wa.me/${cleanWa}?text=${encodeURIComponent(`Hello ${hotelName}`)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#173F35] hover:bg-[#1f5246] text-white border border-[#8FA99A]/30 transition-all active:scale-95 shadow-xs"
