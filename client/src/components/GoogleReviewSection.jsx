@@ -2,12 +2,13 @@ import React, { useState } from 'react';
 import { Star, ExternalLink, QrCode, Heart, X, ShieldCheck, Utensils } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import confetti from 'canvas-confetti';
+import { sanitizeUrl } from '../utils/security';
 
-const OFFICIAL_GOOGLE_REVIEW_URL = "https://reviews.to/dining-delight";
+const OFFICIAL_GOOGLE_REVIEW_URL = "https://search.google.com/local/writereview?placeid=ChIJ7YyN2UKx5zsRmjazahDWKFo";
 
 export default function GoogleReviewSection({
   googleReviewUrl,
-  hotelName = "Dining Delight Multicuisine Restaurant",
+  hotelName = "Olivea Cafe And Restaurant",
   settings,
   totalDishes = 0,
   totalCategories = 0
@@ -16,9 +17,7 @@ export default function GoogleReviewSection({
   const [hoveredStars, setHoveredStars] = useState(0);
   const [showQrModal, setShowQrModal] = useState(false);
 
-  const targetUrl = (googleReviewUrl && googleReviewUrl.trim().length > 10)
-    ? googleReviewUrl.trim()
-    : OFFICIAL_GOOGLE_REVIEW_URL;
+  const targetUrl = sanitizeUrl(googleReviewUrl) || OFFICIAL_GOOGLE_REVIEW_URL;
 
   const dynamicRating = settings?.googleRating || settings?.rating;
   const dynamicReviewCount = settings?.reviewCount || settings?.googleReviewCount;
@@ -55,7 +54,7 @@ export default function GoogleReviewSection({
     2: "Thank you for your feedback. We value every detail.",
     3: "Thank you! We'd love to make your next visit extraordinary.",
     4: "Delighted you enjoyed your meal with us!",
-    5: "Magnificent! Thank you for sharing your 5-star Dining Delight love!"
+    5: `Magnificent! Thank you for sharing your 5-star ${hotelName} love!`
   };
 
   return (

@@ -12,7 +12,7 @@ function DishThumbnail({ imageUrl, name }) {
           <Utensils className="w-4 h-4 text-[#173F35]" />
         </div>
         <span className="font-serif text-[10px] text-[#173F35] font-bold tracking-wider uppercase leading-tight">
-          Dining Delight
+          Olivea Cafe
         </span>
       </div>
     );

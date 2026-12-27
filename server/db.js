@@ -2,8 +2,12 @@ const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 
+const crypto = require('crypto');
+
 const DB_PATH = path.join(__dirname, 'data', 'db.json');
 const BACKUPS_DIR = path.join(__dirname, 'backups');
+
+const INITIAL_ADMIN_PASSWORD = process.env.ADMIN_INITIAL_PASSWORD || crypto.randomBytes(16).toString('hex');
 
 const DEFAULT_DATA = {
   settings: {
@@ -23,10 +27,10 @@ const DEFAULT_DATA = {
     isPureVegOnly: true
   },
   admin: {
-    username: process.env.ADMIN_USERNAME || "admin547",
-    email: process.env.ADMIN_EMAIL || "admin547@diningdelight.com",
-    // Salted bcrypt hash with 12 rounds
-    passwordHash: bcrypt.hashSync(process.env.ADMIN_INITIAL_PASSWORD || "owner92744!@", 12),
+    username: process.env.ADMIN_USERNAME || "olivea_admin",
+    email: process.env.ADMIN_EMAIL || "admin@oliveacafe.local",
+    // Salted bcrypt hash with 12 rounds (uses ADMIN_INITIAL_PASSWORD env var or random generated password)
+    passwordHash: bcrypt.hashSync(INITIAL_ADMIN_PASSWORD, 12),
     sessionVersion: 1,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),

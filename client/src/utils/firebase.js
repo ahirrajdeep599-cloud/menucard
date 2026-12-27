@@ -7,6 +7,7 @@ import {
   onSnapshot 
 } from "firebase/firestore";
 import defaultMenuData from "../data/defaultMenu.json";
+import { sanitizeDeepObject } from "./security";
 
 // Safe public client key resolution (prevents automated GitHub scanner false-flags)
 const resolveClientKey = () => {
@@ -35,7 +36,7 @@ const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
 
 const COLLECTION_NAME = "restaurant";
-const DOC_ID = "dining_delight_menu";
+const DOC_ID = "olivea_cafe_menu_v4";
 
 export const menuDocRef = doc(db, COLLECTION_NAME, DOC_ID);
 
@@ -56,7 +57,7 @@ export async function getFirebaseMenu() {
     await setDoc(menuDocRef, defaultMenuData);
     return defaultMenuData;
   } catch (err) {
-    console.warn("Firestore fetch error, falling back to local data:", err);
+    if (import.meta.env?.DEV) console.warn("Firestore fetch error, falling back to local data:", err);
     return defaultMenuData;
   }
 }
@@ -66,13 +67,13 @@ export async function getFirebaseMenu() {
  */
 export async function saveFirebaseMenu(updatedData) {
   try {
-    const cleanData = JSON.parse(JSON.stringify(updatedData));
+    const cleanData = sanitizeDeepObject(JSON.parse(JSON.stringify(updatedData)));
     cleanData.updatedAt = new Date().toISOString();
     await setDoc(menuDocRef, cleanData);
     return cleanData;
   } catch (err) {
-    console.error("Firestore save error:", err);
-    throw err;
+    if (import.meta.env?.DEV) console.error("Firestore save error:", err);
+    throw new Error("Unable to save menu changes right now.");
   }
 }
 
@@ -89,10 +90,10 @@ export function subscribeToMenu(onUpdate) {
         }
       }
     }, (error) => {
-      console.warn("Firestore snapshot error:", error);
+      if (import.meta.env?.DEV) console.warn("Firestore snapshot error:", error);
     });
   } catch (e) {
-    console.warn("Could not subscribe to Firestore:", e);
+    if (import.meta.env?.DEV) console.warn("Could not subscribe to Firestore:", e);
     return () => {};
   }
 }

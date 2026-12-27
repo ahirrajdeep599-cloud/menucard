@@ -3,10 +3,16 @@
  * Downscales to compact dimensions (~15-25 KB) so photos can be saved
  * directly into Firebase Firestore without any external server or storage needed.
  */
+const MAX_INPUT_FILE_BYTES = 5 * 1024 * 1024; // 5 MB limit
+const ALLOWED_RASTER_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+
 export async function compressToDataUrl(file, maxWidth = 480, quality = 0.72) {
   return new Promise((resolve, reject) => {
-    if (!file || !file.type.startsWith('image/')) {
-      return reject(new Error('Please select a valid image file.'));
+    if (!file || !ALLOWED_RASTER_TYPES.includes(file.type)) {
+      return reject(new Error('Invalid image format. Only JPG, PNG, and WebP raster images are allowed.'));
+    }
+    if (file.size > MAX_INPUT_FILE_BYTES) {
+      return reject(new Error('Image file is too large. Maximum allowed size is 5 MB.'));
     }
 
     const reader = new FileReader();

@@ -232,7 +232,7 @@ export default function ItemModal({ item, categories = [], onClose, onSave }) {
                 </span>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                   onChange={handleFileUpload}
                   disabled={uploading}
                   className="hidden"

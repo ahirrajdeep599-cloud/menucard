@@ -3,10 +3,6 @@ import { api } from '../utils/api';
 import defaultMenuData from '../data/defaultMenu.json';
 import CategoryManager from './CategoryManager';
 import ItemModal from './ItemModal';
-import TableManager from './TableManager';
-import FloorLiveDashboard from './FloorLiveDashboard';
-import StaffManager from './StaffManager';
-import InvoiceManager from './InvoiceManager';
 
 import {
   Utensils,
@@ -18,11 +14,7 @@ import {
   Trash2,
   Eye,
   Download,
-  AlertCircle,
-  Building2,
-  QrCode,
-  Users,
-  Receipt
+  AlertCircle
 } from 'lucide-react';
 
 export default function AdminDashboard({ onLogout, onViewCustomerMenu }) {
@@ -30,8 +22,8 @@ export default function AdminDashboard({ onLogout, onViewCustomerMenu }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  // Tabs: 'floor' | 'tables' | 'staff' | 'dishes' | 'categories'
-  const [activeTab, setActiveTab] = useState('floor');
+  // Tabs: 'dishes' | 'categories'
+  const [activeTab, setActiveTab] = useState('dishes');
 
   // Search & filter for dishes tab
   const [dishSearch, setDishSearch] = useState('');
@@ -120,10 +112,6 @@ export default function AdminDashboard({ onLogout, onViewCustomerMenu }) {
   };
 
   const navItems = [
-    { id: 'floor', label: 'Live Floor Map', icon: Building2 },
-    { id: 'invoices', label: 'Invoices & Bills', icon: Receipt },
-    { id: 'tables', label: 'Tables & QRs', icon: QrCode },
-    { id: 'staff', label: 'Staff PINs', icon: Users },
     { id: 'dishes', label: 'Dishes & Photos', icon: Utensils },
     { id: 'categories', label: 'Categories', icon: Layers },
   ];
@@ -134,38 +122,20 @@ export default function AdminDashboard({ onLogout, onViewCustomerMenu }) {
       <header className="sticky top-0 z-40 bg-[#0a0b10]/95 backdrop-blur-md px-4 sm:px-6 py-3 border-b border-zinc-800 flex items-center justify-between">
         <div className="flex items-center gap-2.5 sm:gap-3">
           <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center font-bold text-xs sm:text-sm">
-            DD
+            OC
           </div>
           <div>
             <h1 className="font-serif text-sm sm:text-base font-bold text-zinc-100 flex items-center gap-2">
-              <span>Dining Delight Admin</span>
+              <span>Olivea Cafe Admin</span>
             </h1>
             <p className="text-[10px] text-zinc-400">
-              Tables, Live Floor, KDS & Menu Controls
+              Menu Items, Photos & Categories
             </p>
           </div>
         </div>
 
         {/* Action Controls */}
         <div className="flex items-center gap-2">
-          {/* Quick Terminal Links */}
-          <a
-            href="/waiter"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#2F5BFF]/20 hover:bg-[#2F5BFF]/30 text-[#2F5BFF] hover:text-white border border-[#2F5BFF]/40 text-xs font-bold transition-colors cursor-pointer"
-          >
-            <span>/waiter</span>
-          </a>
-
-          <a
-            href="/kitchen"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 hover:text-white border border-amber-500/40 text-xs font-bold transition-colors cursor-pointer"
-          >
-            <span>/kitchen</span>
-          </a>
 
           {/* Download JSON Menu Backup */}
           <button
@@ -220,26 +190,6 @@ export default function AdminDashboard({ onLogout, onViewCustomerMenu }) {
             );
           })}
         </div>
-
-        {/* TAB: LIVE FLOOR MAP */}
-        {activeTab === 'floor' && (
-          <FloorLiveDashboard />
-        )}
-
-        {/* TAB: INVOICES & POS BILLING */}
-        {activeTab === 'invoices' && (
-          <InvoiceManager />
-        )}
-
-        {/* TAB: TABLES & QR */}
-        {activeTab === 'tables' && (
-          <TableManager />
-        )}
-
-        {/* TAB: STAFF ROLES & PINS */}
-        {activeTab === 'staff' && (
-          <StaffManager />
-        )}
 
         {/* TAB: DISHES & PHOTOS */}
         {activeTab === 'dishes' && (

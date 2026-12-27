@@ -1,4 +1,5 @@
 import React from 'react';
+import { sanitizeUrl } from '../utils/security';
 import { 
   Phone, 
   MessageCircle, 
@@ -13,30 +14,30 @@ import {
   Navigation
 } from 'lucide-react';
 
-const OFFICIAL_GOOGLE_REVIEW_URL = "https://reviews.to/dining-delight";
+const OFFICIAL_GOOGLE_REVIEW_URL = "https://search.google.com/local/writereview?placeid=ChIJ7YyN2UKx5zsRmjazahDWKFo";
 
 export default function HeroSection({ settings, onExploreClick }) {
   const {
-    hotelName = "Dining Delight Multicuisine Restaurant",
-    tagline = "Good Food Good Mood • Three Cuisines One Delight (Gujarati, Punjabi, Chinese)",
-    phone = "09428925716",
-    whatsapp = "+919428925716",
-    address = "Bhavana Society, opp. Viral Vatika, near Shital Park Road, Puneet Nagar, Bajrang Wadi, Rajkot, Gujarat 360006",
-    googleMapsUrl = "https://www.google.com/maps/search/?api=1&query=Dining+Delight+Multicuisine+Restaurant+Rajkot",
+    hotelName = "Olivea Cafe And Restaurant",
+    tagline = "Indian • Continental • Chinese | 100% Pure Veg",
+    phone = "+91 96733 22159",
+    whatsapp = "+919673322159",
+    address = "Olivea Cafe And Restaurant",
+    googleMapsUrl = "https://maps.app.goo.gl/BT7Jqq5fYP7MVNFx6",
     googleReviewUrl,
-    logoUrl = "/uploads/branding/dining-delight-logo.jpg",
-    heroBgUrl = "/uploads/branding/dining-delight-ambiance.jpg",
-    openingHours = "11:00 AM – 3:30 PM, 7:00 PM – 12:30 AM",
+    logoUrl = "/uploads/branding/olivea-logo.jpg",
+    heroBgUrl = "/uploads/branding/olivea-ambiance.jpg",
+    openingHours = "12:00 PM – 11:30 PM",
     googleRating = "4.9",
     googleReviewCount = "500+"
   } = settings || {};
 
   const cleanPhone = phone.replace(/[^0-9+]/g, '');
   const cleanWa = whatsapp.replace(/[^0-9]/g, '');
-  const ambiancePhoto = heroBgUrl || '/uploads/branding/dining-delight-ambiance.jpg';
-  const targetReviewUrl = (googleReviewUrl && googleReviewUrl.trim().length > 10)
-    ? googleReviewUrl.trim()
-    : OFFICIAL_GOOGLE_REVIEW_URL;
+  const ambiancePhoto = sanitizeUrl(heroBgUrl) || '/uploads/branding/olivea-ambiance.jpg';
+  const safeLogoUrl = sanitizeUrl(logoUrl) || '/uploads/branding/olivea-logo.jpg';
+  const safeMapsUrl = sanitizeUrl(googleMapsUrl) || 'https://maps.app.goo.gl/BT7Jqq5fYP7MVNFx6';
+  const targetReviewUrl = sanitizeUrl(googleReviewUrl) || OFFICIAL_GOOGLE_REVIEW_URL;
 
   return (
     <section className="relative w-full bg-[#F8F7F2] border-b border-[#E2E6E2] overflow-hidden">
@@ -59,7 +60,7 @@ export default function HeroSection({ settings, onExploreClick }) {
               href={targetReviewUrl}
               target="_blank"
               rel="noopener noreferrer"
-              title="Review Dining Delight on Google (4.9 ★)"
+              title={`Review ${hotelName} on Google (${googleRating} ★)`}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-[#EAF0EB] border border-[#E2E6E2] hover:border-[#8FA99A] text-[11px] sm:text-xs font-semibold text-[#102F28] shadow-xs transition-colors cursor-pointer"
             >
               <div className="flex items-center gap-0.5">
@@ -87,7 +88,7 @@ export default function HeroSection({ settings, onExploreClick }) {
             {/* Top Identity Tag */}
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#E2E6E2] text-[10px] sm:text-xs font-bold tracking-wider uppercase text-[#173F35] shadow-2xs mb-3.5">
               <Sparkles className="w-3.5 h-3.5 text-[#8FA99A]" />
-              <span>Pure Veg Multicuisine • Gujarati • Punjabi • Chinese</span>
+              <span>Pure Veg Multicuisine • Indian • Continental • Chinese</span>
             </div>
 
             {/* Logo + Restaurant Title Row */}
@@ -96,11 +97,11 @@ export default function HeroSection({ settings, onExploreClick }) {
               <div className="relative group flex-shrink-0">
                 <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full p-1 bg-white border-2 border-[#173F35]/20 ring-4 ring-[#8FA99A]/25 shadow-xl flex items-center justify-center transition-transform duration-300 group-hover:scale-105">
                   <img
-                    src={logoUrl || '/uploads/branding/dining-delight-logo.jpg'}
+                    src={safeLogoUrl}
                     alt={hotelName}
-                    className="w-full h-full object-contain rounded-full bg-white p-1"
+                    className="w-full h-full object-cover rounded-full bg-black"
                     onError={(e) => {
-                      const fallback = '/uploads/branding/dining-delight-logo.jpg';
+                      const fallback = '/uploads/branding/olivea-logo.jpg';
                       if (!e.target.dataset.retried) {
                         e.target.dataset.retried = '1';
                         e.target.src = fallback;
@@ -148,7 +149,7 @@ export default function HeroSection({ settings, onExploreClick }) {
             <div className="mt-3 flex items-center gap-1.5 text-xs text-[#5A655E]">
               <MapPin className="w-3.5 h-3.5 text-[#173F35] flex-shrink-0" />
               <span className="truncate max-w-[340px] sm:max-w-lg">
-                Bhavana Society, opp. Viral Vatika, near Shital Park, Rajkot
+                {address}
               </span>
             </div>
 
@@ -167,20 +168,20 @@ export default function HeroSection({ settings, onExploreClick }) {
 
               {whatsapp && (
                 <a
-                  href={`https://wa.me/${cleanWa}?text=Hello%20Dining%20Delight`}
+                  href={`https://wa.me/${cleanWa}?text=Hello%20Olivea%20Cafe%20And%20Restaurant`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#173F35] hover:bg-[#102F28] text-white text-xs sm:text-sm font-bold transition-all shadow-sm hover:shadow-md active:scale-95 cursor-pointer"
-                  title="WhatsApp Dining Delight"
+                  title={`WhatsApp ${hotelName}`}
                 >
                   <MessageCircle className="w-4 h-4 text-emerald-300" />
                   <span>WhatsApp</span>
                 </a>
               )}
 
-              {googleMapsUrl && (
+              {safeMapsUrl && (
                 <a
-                  href={googleMapsUrl}
+                  href={safeMapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-[#F8F7F2] border border-[#E2E6E2] hover:border-[#8FA99A] text-xs sm:text-sm font-semibold text-[#102F28] transition-all shadow-xs active:scale-95 cursor-pointer"
@@ -213,7 +214,7 @@ export default function HeroSection({ settings, onExploreClick }) {
                   alt={`${hotelName} Interior Ambiance`}
                   className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                   onError={(e) => {
-                    e.target.src = '/uploads/branding/dining-delight-ambiance.jpg';
+                    e.target.src = '/uploads/branding/olivea-ambiance.jpg';
                   }}
                 />
 
@@ -230,7 +231,7 @@ export default function HeroSection({ settings, onExploreClick }) {
                 <div className="absolute bottom-3 inset-x-3 p-3 sm:p-4 rounded-2xl bg-white/95 backdrop-blur-md border border-[#E2E6E2] shadow-lg flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="font-serif font-bold text-xs sm:text-sm text-[#102F28] truncate flex items-center gap-1.5">
-                      <span>Dining Delight Fine Ambiance</span>
+                      <span>{hotelName}</span>
                       <Award className="w-3.5 h-3.5 text-[#173F35] flex-shrink-0" />
                     </h3>
                     <p className="text-[11px] text-[#5A655E] truncate mt-0.5">

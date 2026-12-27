@@ -13,12 +13,9 @@ function ensureDir(filePath) {
 }
 
 function getClientIp(req) {
-  if (!req) return 'unknown';
-  const forwarded = req.headers['x-forwarded-for'];
-  if (forwarded) {
-    return forwarded.split(',')[0].trim();
-  }
-  return req.socket?.remoteAddress || req.ip || '127.0.0.1';
+  if (!req) return 'system';
+  // Express resolves req.ip safely based on trusted proxy configuration
+  return req.ip || req.socket?.remoteAddress || '127.0.0.1';
 }
 
 function readAuditLogs() {

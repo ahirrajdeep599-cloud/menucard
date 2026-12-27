@@ -31,9 +31,9 @@ const PORT = parseInt(process.env.PORT || '5000', 10);
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const IS_PROD = NODE_ENV === 'production';
 
-// Strong fallback secret check
-const JWT_SECRET = process.env.JWT_SECRET || 'hotel-menu-super-secure-secret-key-2026-minimum-32-chars-long';
-const COOKIE_SECRET = process.env.COOKIE_SECRET || 'hotel-cookie-super-secure-secret-2026-minimum-32-chars-long';
+// Fail fast in production if secrets are missing; ephemeral random secrets in dev
+const JWT_SECRET = process.env.JWT_SECRET || (IS_PROD ? (() => { throw new Error('JWT_SECRET environment variable is required in production'); })() : crypto.randomBytes(32).toString('hex'));
+const COOKIE_SECRET = process.env.COOKIE_SECRET || (IS_PROD ? (() => { throw new Error('COOKIE_SECRET environment variable is required in production'); })() : crypto.randomBytes(32).toString('hex'));
 
 // Paths
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -109,7 +109,9 @@ app.use(cors({
     if (allowedOrigins.includes(origin.toLowerCase())) {
       return callback(null, true);
     }
-    return callback(new Error('CORS policy: Not allowed by Access-Control-Allow-Origin'));
+    const err = new Error('CORS policy: Not allowed by Access-Control-Allow-Origin');
+    err.status = 403;
+    return callback(err);
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -164,25 +166,28 @@ const uploadLimiter = rateLimit({
 
 app.use('/api/', apiLimiter);
 
+// Verify CSRF token for cookie-authenticated state-changing requests
+const activeCsrfTokens = new Map(); // sessionVersion -> csrfToken
+function csrfMiddleware(req, res, next) {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  // Cookie auth requires matching X-CSRF-Token header
+  if (req.cookies && req.cookies.menu_admin_token) {
+    const headerToken = req.headers['x-csrf-token'];
+    const expected = activeCsrfTokens.get(req.user?.sessionVersion);
+    if (!headerToken || !expected || headerToken !== expected) {
+      return res.status(403).json({ error: 'Invalid or missing CSRF token.' });
+    }
+  }
+  next();
+}
+
 // ==========================================
 // 3. SECURE FILE UPLOAD CONFIGURATION
 // ==========================================
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const targetFolder = req.query.type === 'branding' ? BRANDING_DIR : DISHES_DIR;
-    cb(null, targetFolder);
-  },
-  filename: (req, file, cb) => {
-    // Always generate cryptographically random filename
-    const ext = path.extname(file.originalname).toLowerCase();
-    const randomName = crypto.randomBytes(16).toString('hex');
-    cb(null, `${randomName}${ext}`);
-  }
-});
-
+// Use memoryStorage so magic bytes are verified BEFORE anything is written to disk
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB strict limit
   fileFilter: (req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
@@ -298,7 +303,7 @@ app.post('/api/auth/login', loginLimiter, (req, res) => {
   const loginUser = (identifier || username || email || '').trim();
   const loginPass = (password || '');
 
-  const clientIp = req.socket?.remoteAddress || req.ip || '127.0.0.1';
+  const clientIp = req.ip || req.socket?.remoteAddress || '127.0.0.1';
   const lockoutKey = `${clientIp}_${loginUser.toLowerCase()}`;
 
   // 1. Check account & IP lockout status
@@ -329,7 +334,7 @@ app.post('/api/auth/login', loginLimiter, (req, res) => {
   if (!isPasswordMatch) {
     // Record failed attempt
     const attempt = recordFailedAttempt(lockoutKey);
-    logAudit('LOGIN_FAILED', { usernameAttempted: loginUser, attemptsRemaining: attempt.attemptsLeft }, req);
+    logAudit('LOGIN_FAILED', { usernameAttempted: sanitizeText(loginUser).slice(0, 64), attemptsRemaining: attempt.attemptsLeft }, req);
 
     if (attempt.isLocked) {
       return res.status(429).json({
@@ -348,6 +353,7 @@ app.post('/api/auth/login', loginLimiter, (req, res) => {
 
   const sessionVersion = db.admin.sessionVersion || 1;
   const csrfToken = generateCsrfToken();
+  activeCsrfTokens.set(sessionVersion, csrfToken);
 
   const token = jwt.sign(
     {
@@ -394,7 +400,7 @@ app.get('/api/auth/verify', authMiddleware, (req, res) => {
   });
 });
 
-app.post('/api/auth/logout', authMiddleware, (req, res) => {
+app.post('/api/auth/logout', authMiddleware, csrfMiddleware, (req, res) => {
   const db = readDb();
   // Increment session version to invalidate all current tokens server-side
   db.admin.sessionVersion = (db.admin.sessionVersion || 1) + 1;
@@ -410,7 +416,7 @@ app.post('/api/auth/logout', authMiddleware, (req, res) => {
   res.json({ message: 'Signed out successfully. Session revoked.' });
 });
 
-app.post('/api/auth/change-password', authMiddleware, (req, res) => {
+app.post('/api/auth/change-password', authMiddleware, csrfMiddleware, (req, res) => {
   const { currentPassword, newPassword } = req.body;
   if (!currentPassword || !newPassword) {
     return res.status(400).json({ error: 'Current password and new password are required.' });
@@ -459,7 +465,7 @@ app.post('/api/auth/change-password', authMiddleware, (req, res) => {
 // 7. SETTINGS MANAGEMENT (ADMIN ONLY)
 // ==========================================
 
-app.put('/api/settings', authMiddleware, (req, res) => {
+app.put('/api/settings', authMiddleware, csrfMiddleware, (req, res) => {
   const parseResult = SettingsSchema.safeParse(req.body);
   if (!parseResult.success) {
     return res.status(400).json({
@@ -488,7 +494,7 @@ app.get('/api/categories', (req, res) => {
   res.json(sorted);
 });
 
-app.post('/api/categories', authMiddleware, (req, res) => {
+app.post('/api/categories', authMiddleware, csrfMiddleware, (req, res) => {
   const parseResult = CategorySchema.safeParse(req.body);
   if (!parseResult.success) {
     return res.status(400).json({
@@ -513,7 +519,7 @@ app.post('/api/categories', authMiddleware, (req, res) => {
   res.status(201).json(newCat);
 });
 
-app.put('/api/categories/:id', authMiddleware, (req, res) => {
+app.put('/api/categories/:id', authMiddleware, csrfMiddleware, (req, res) => {
   const { id } = req.params;
   const parseResult = CategorySchema.safeParse(req.body);
   if (!parseResult.success) {
@@ -538,7 +544,7 @@ app.put('/api/categories/:id', authMiddleware, (req, res) => {
   res.json(cat);
 });
 
-app.put('/api/categories-reorder', authMiddleware, (req, res) => {
+app.put('/api/categories-reorder', authMiddleware, csrfMiddleware, (req, res) => {
   const { orderList } = req.body;
   if (!Array.isArray(orderList)) {
     return res.status(400).json({ error: 'orderList must be an array' });
@@ -557,7 +563,7 @@ app.put('/api/categories-reorder', authMiddleware, (req, res) => {
   res.json({ message: 'Categories reordered successfully', categories: db.categories });
 });
 
-app.delete('/api/categories/:id', authMiddleware, (req, res) => {
+app.delete('/api/categories/:id', authMiddleware, csrfMiddleware, (req, res) => {
   const { id } = req.params;
   const db = readDb();
 
@@ -584,7 +590,7 @@ app.get('/api/items', (req, res) => {
   res.json(db.items || []);
 });
 
-app.post('/api/items', authMiddleware, (req, res) => {
+app.post('/api/items', authMiddleware, csrfMiddleware, (req, res) => {
   const parseResult = ItemSchema.safeParse(req.body);
   if (!parseResult.success) {
     return res.status(400).json({
@@ -611,7 +617,7 @@ app.post('/api/items', authMiddleware, (req, res) => {
   res.status(201).json(newItem);
 });
 
-app.put('/api/items/:id', authMiddleware, (req, res) => {
+app.put('/api/items/:id', authMiddleware, csrfMiddleware, (req, res) => {
   const { id } = req.params;
   const parseResult = ItemSchema.safeParse(req.body);
   if (!parseResult.success) {
@@ -639,7 +645,7 @@ app.put('/api/items/:id', authMiddleware, (req, res) => {
 });
 
 // Quick inline price update
-app.patch('/api/items/:id/price', authMiddleware, (req, res) => {
+app.patch('/api/items/:id/price', authMiddleware, csrfMiddleware, (req, res) => {
   const { id } = req.params;
   const price = Number(req.body.price);
 
@@ -662,7 +668,7 @@ app.patch('/api/items/:id/price', authMiddleware, (req, res) => {
 });
 
 // Quick availability toggle
-app.patch('/api/items/:id/availability', authMiddleware, (req, res) => {
+app.patch('/api/items/:id/availability', authMiddleware, csrfMiddleware, (req, res) => {
   const { id } = req.params;
   const isAvailable = Boolean(req.body.isAvailable);
 
@@ -679,7 +685,7 @@ app.patch('/api/items/:id/availability', authMiddleware, (req, res) => {
   res.json({ message: 'Availability updated', item });
 });
 
-app.delete('/api/items/:id', authMiddleware, (req, res) => {
+app.delete('/api/items/:id', authMiddleware, csrfMiddleware, (req, res) => {
   const { id } = req.params;
   const db = readDb();
   const item = db.items.find(i => i.id === id);
@@ -695,31 +701,33 @@ app.delete('/api/items/:id', authMiddleware, (req, res) => {
 // 10. FILE UPLOADS & MAGIC BYTE VERIFICATION
 // ==========================================
 
-app.post('/api/upload', authMiddleware, uploadLimiter, upload.single('image'), (req, res) => {
-  if (!req.file) {
+app.post('/api/upload', authMiddleware, csrfMiddleware, uploadLimiter, upload.single('image'), (req, res) => {
+  if (!req.file || !req.file.buffer) {
     return res.status(400).json({ error: 'No image file provided.' });
   }
 
-  const filePath = req.file.path;
-
-  // Verify magic byte file signatures (OWASP extension spoofing defense)
-  const magicCheck = validateImageMagicBytes(filePath);
+  // Verify magic byte file signatures IN MEMORY before touching disk
+  const magicCheck = validateImageMagicBytes(req.file.buffer);
   if (!magicCheck.valid) {
-    // Delete malicious or corrupted file immediately
-    try { fs.unlinkSync(filePath); } catch (e) {}
-    logAudit('UPLOAD_BLOCKED', { filename: req.file.originalname, reason: magicCheck.reason }, req);
+    logAudit('UPLOAD_BLOCKED', { filename: sanitizeText(req.file.originalname).slice(0, 80), reason: magicCheck.reason }, req);
     return res.status(400).json({ error: magicCheck.reason });
   }
 
-  const subfolder = req.query.type === 'branding' ? 'branding' : 'dishes';
-  const fileUrl = `/uploads/${subfolder}/${req.file.filename}`;
+  const isBranding = req.query.type === 'branding';
+  const targetDir = isBranding ? BRANDING_DIR : DISHES_DIR;
+  const subfolder = isBranding ? 'branding' : 'dishes';
+  const safeFilename = `${crypto.randomBytes(16).toString('hex')}${magicCheck.ext}`;
+  const destPath = path.join(targetDir, safeFilename);
+  fs.writeFileSync(destPath, req.file.buffer);
 
-  logAudit('IMAGE_UPLOADED', { filename: req.file.filename, size: req.file.size, mime: magicCheck.mime }, req);
+  const fileUrl = `/uploads/${subfolder}/${safeFilename}`;
+
+  logAudit('IMAGE_UPLOADED', { filename: safeFilename, size: req.file.size, mime: magicCheck.mime }, req);
 
   res.json({
     message: 'Upload successful',
     url: fileUrl,
-    filename: req.file.filename
+    filename: safeFilename
   });
 });
 

@@ -1,5 +1,14 @@
 import defaultMenuData from '../data/defaultMenu.json';
 import { getFirebaseMenu, saveFirebaseMenu, subscribeToMenu } from './firebase';
+import {
+  authenticateAdmin,
+  verifyAdminSession,
+  clearAdminSession,
+  updateAdminPassword,
+  sanitizeText,
+  sanitizeDeepObject,
+  validateDishPayload
+} from './security';
 
 const API_BASE = '/api';
 const STORAGE_KEY = 'dd_custom_menu';
@@ -69,31 +78,25 @@ export const api = {
     return subscribeToMenu(onUpdate);
   },
 
-  // Auth
+  // Auth (Hardened SHA-256 + Rate Limit Lockout + Expiring Session)
   login: async (identifier, password) => {
-    if (identifier.trim() === 'admin547' && password === 'owner92744!@') {
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('dd_admin_auth', 'true');
-      }
-      return {
-        success: true,
-        user: { username: 'admin547', email: 'admin547@diningdelight.com' }
-      };
-    }
-    throw new Error('Invalid admin credentials. Please verify your admin ID and password.');
+    return authenticateAdmin(identifier, password);
   },
 
   verifyToken: async () => {
-    if (typeof window !== 'undefined' && localStorage.getItem('dd_admin_auth') === 'true') {
-      return { authenticated: true, user: { username: 'admin547' } };
+    const isValid = await verifyAdminSession();
+    if (isValid) {
+      return { authenticated: true };
     }
     throw new Error('Unauthorized');
   },
 
   logout: async () => {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('dd_admin_auth');
-    }
+    clearAdminSession();
+  },
+
+  changePassword: async (currentPassword, newPassword) => {
+    return updateAdminPassword(currentPassword, newPassword);
   },
 
   // Categories (Firebase Firestore Live Sync)
@@ -103,10 +106,14 @@ export const api = {
   },
 
   createCategory: async (name) => {
+    const cleanName = sanitizeText(name, 80);
+    if (!cleanName || cleanName.length < 2) {
+      throw new Error('Category name must be at least 2 characters.');
+    }
     const menu = await api.getMenu();
     const newCat = {
       id: 'cat-' + Date.now(),
-      name: name.trim(),
+      name: cleanName,
       order: (menu.categories || []).length + 1
     };
     menu.categories = [...(menu.categories || []), newCat];
@@ -116,9 +123,10 @@ export const api = {
 
   updateCategory: async (id, data) => {
     const menu = await api.getMenu();
-    menu.categories = (menu.categories || []).map(c => c.id === id ? { ...c, ...data } : c);
+    const cleanData = sanitizeDeepObject(data);
+    menu.categories = (menu.categories || []).map(c => c.id === id ? { ...c, ...cleanData } : c);
     await saveFirebaseMenu(menu);
-    return { ...data, id };
+    return { ...cleanData, id };
   },
 
   deleteCategory: async (id) => {
@@ -147,13 +155,11 @@ export const api = {
   },
 
   createItem: async (item) => {
+    const validated = validateDishPayload(item);
     const menu = await api.getMenu();
     const newItem = {
       id: 'item-' + Date.now(),
-      isVeg: true,
-      isAvailable: true,
-      ...item,
-      price: Number(item.price)
+      ...validated
     };
     menu.items = [newItem, ...(menu.items || [])];
     await saveFirebaseMenu(menu);
@@ -161,11 +167,11 @@ export const api = {
   },
 
   updateItem: async (id, item) => {
+    const validated = validateDishPayload(item);
     const menu = await api.getMenu();
     const updated = {
-      ...item,
-      id,
-      price: Number(item.price)
+      ...validated,
+      id
     };
     menu.items = (menu.items || []).map(i => i.id === id ? { ...i, ...updated } : i);
     await saveFirebaseMenu(menu);
@@ -173,10 +179,14 @@ export const api = {
   },
 
   updatePrice: async (id, price) => {
+    const numericPrice = Number(price);
+    if (!Number.isFinite(numericPrice) || numericPrice < 0 || numericPrice > 100000) {
+      throw new Error('Invalid price value.');
+    }
     const menu = await api.getMenu();
-    menu.items = (menu.items || []).map(i => i.id === id ? { ...i, price: Number(price) } : i);
+    menu.items = (menu.items || []).map(i => i.id === id ? { ...i, price: Math.round(numericPrice) } : i);
     await saveFirebaseMenu(menu);
-    return { id, price: Number(price) };
+    return { id, price: Math.round(numericPrice) };
   },
 
   updateAvailability: async (id, isAvailable) => {
@@ -193,10 +203,18 @@ export const api = {
     return { success: true, id };
   },
 
-  // Image Upload (converts to optimized compressed DataURL saved directly into Cloud Firestore!)
+  // Image Upload (enforces strict raster MIME + 5 MB size check)
   uploadImage: async (file) => {
-    return new Promise((resolve) => {
+    const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (!file || !allowed.includes(file.type)) {
+      throw new Error('Only JPG, PNG, and WebP images are allowed.');
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error('Image exceeds 5 MB limit.');
+    }
+    return new Promise((resolve, reject) => {
       const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Failed to read image file.'));
       reader.onload = () => resolve({ url: reader.result, filename: file.name });
       reader.readAsDataURL(file);
     });
@@ -210,7 +228,8 @@ export const api = {
 
   updateSettings: async (settings) => {
     const menu = await api.getMenu();
-    menu.settings = { ...menu.settings, ...settings };
+    const cleanSettings = sanitizeDeepObject(settings);
+    menu.settings = { ...menu.settings, ...cleanSettings };
     await saveFirebaseMenu(menu);
     return menu.settings;
   },
@@ -221,7 +240,7 @@ export const api = {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `dining-delight-menu-${Date.now()}.json`;
+    a.download = `olivea-cafe-menu-${Date.now()}.json`;
     a.click();
     URL.revokeObjectURL(url);
   }

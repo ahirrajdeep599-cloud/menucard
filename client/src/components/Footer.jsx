@@ -1,18 +1,20 @@
 import React from 'react';
 import { Phone, MessageCircle, MapPin, ShieldCheck } from 'lucide-react';
+import { sanitizeUrl } from '../utils/security';
 
 export default function Footer({ settings }) {
   const {
-    hotelName = "Dining Delight Multicuisine Restaurant",
-    phone = "09428925716",
-    whatsapp = "+919428925716",
-    address = "Bhavana Society, opp. Viral Vatika, near Shital Park Road, Puneet Nagar, Bajrang Wadi, Rajkot, Gujarat 360006",
-    googleMapsUrl = "https://www.google.com/maps/search/?api=1&query=Dining+Delight+Multicuisine+Restaurant+Rajkot",
-    diningNotice = "100% Pure Veg • Scan QR for Digital Card • Rajkot, Gujarat"
+    hotelName = "Olivea Cafe And Restaurant",
+    phone = "+91 96733 22159",
+    whatsapp = "+919673322159",
+    address = "Olivea Cafe And Restaurant",
+    googleMapsUrl = "https://maps.app.goo.gl/BT7Jqq5fYP7MVNFx6",
+    diningNotice = "100% Pure Veg • Digital Menu Card • Show Selection to Waiter"
   } = settings || {};
 
   const cleanPhone = phone.replace(/[^0-9+]/g, '');
   const cleanWa = whatsapp.replace(/[^0-9]/g, '');
+  const safeMapsUrl = sanitizeUrl(googleMapsUrl) || 'https://maps.app.goo.gl/BT7Jqq5fYP7MVNFx6';
 
   return (
     <footer className="w-full bg-[#102F28] border-t border-[#173F35] pt-12 pb-14 px-4 sm:px-6 mt-14 text-[#8FA99A] text-xs">
@@ -29,9 +31,9 @@ export default function Footer({ settings }) {
 
         {/* Action Buttons */}
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
-          {googleMapsUrl && (
+          {safeMapsUrl && (
             <a
-              href={googleMapsUrl}
+              href={safeMapsUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#173F35] hover:bg-[#1f5246] text-white border border-[#8FA99A]/30 transition-all active:scale-95 shadow-xs"

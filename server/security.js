@@ -92,13 +92,22 @@ function isValidGoogleReviewUrl(urlStr) {
   }
 }
 
-// 5. Magic Byte / File Signature Validation (JPEG, PNG, WebP only. SVG BLOCKED.)
-function validateImageMagicBytes(filePath) {
+// 5. Magic Byte / File Signature Validation (Accepts Buffer or filePath; JPEG, PNG, WebP only. SVG BLOCKED.)
+function validateImageMagicBytes(input) {
   try {
-    const buffer = Buffer.alloc(16);
-    const fd = fs.openSync(filePath, 'r');
-    fs.readSync(fd, buffer, 0, 16, 0);
-    fs.closeSync(fd);
+    let buffer;
+    if (Buffer.isBuffer(input)) {
+      buffer = input.subarray(0, 16);
+    } else {
+      buffer = Buffer.alloc(16);
+      const fd = fs.openSync(input, 'r');
+      fs.readSync(fd, buffer, 0, 16, 0);
+      fs.closeSync(fd);
+    }
+
+    if (!buffer || buffer.length < 12) {
+      return { valid: false, reason: 'Invalid or truncated image file.' };
+    }
 
     // JPEG signature: FF D8 FF
     if (buffer[0] === 0xFF && buffer[1] === 0xD8 && buffer[2] === 0xFF) {
@@ -134,6 +143,18 @@ function validateImageMagicBytes(filePath) {
   }
 }
 
+function isSafeImageRef(urlStr) {
+  if (!urlStr || urlStr === '') return true;
+  if (typeof urlStr !== 'string') return false;
+  if (urlStr.startsWith('/uploads/')) return true;
+  try {
+    const parsed = new URL(urlStr);
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 // 6. Zod Schemas for Input Validation
 const ItemSchema = z.object({
   name: z.string().min(1).max(100).transform(sanitizeText),
@@ -143,7 +164,9 @@ const ItemSchema = z.object({
   isVeg: z.boolean().default(true),
   isBestseller: z.boolean().default(false),
   isAvailable: z.boolean().default(true),
-  imageUrl: z.string().max(500).optional().default('')
+  imageUrl: z.string().max(500).refine(isSafeImageRef, {
+    message: 'imageUrl must be a valid HTTPS URL or /uploads/ path.'
+  }).optional().default('')
 });
 
 const CategorySchema = z.object({
@@ -157,12 +180,18 @@ const SettingsSchema = z.object({
   phone: z.string().max(30).transform(sanitizeText).optional(),
   whatsapp: z.string().max(30).transform(sanitizeText).optional(),
   address: z.string().max(300).transform(sanitizeText).optional(),
-  googleMapsUrl: z.string().url().max(500).optional(),
+  googleMapsUrl: z.string().url().max(500).refine(isValidGoogleReviewUrl, {
+    message: 'Google Maps link must be an HTTPS Google Maps URL.'
+  }).optional(),
   googleReviewUrl: z.string().url().max(500).refine(isValidGoogleReviewUrl, {
     message: 'Google review link must be a valid HTTPS URL pointing to a Google domain (e.g. https://maps.app.goo.gl/... or https://search.google.com/...)'
   }).optional(),
-  logoUrl: z.string().max(500).optional(),
-  heroBgUrl: z.string().max(500).optional(),
+  logoUrl: z.string().max(500).refine(isSafeImageRef, {
+    message: 'logoUrl must be a valid HTTPS URL or /uploads/ path.'
+  }).optional(),
+  heroBgUrl: z.string().max(500).refine(isSafeImageRef, {
+    message: 'heroBgUrl must be a valid HTTPS URL or /uploads/ path.'
+  }).optional(),
   accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Must be a valid hex color code').optional(),
   currencySymbol: z.string().max(5).optional(),
   openingHours: z.string().max(100).transform(sanitizeText).optional(),

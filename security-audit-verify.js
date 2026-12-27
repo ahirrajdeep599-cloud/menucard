@@ -74,7 +74,7 @@ async function runSecurityTests() {
   const resBadLogin = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: 'admin547', password: 'wrongpassword123' })
+    body: JSON.stringify({ identifier: process.env.ADMIN_USERNAME || 'olivea_admin', password: 'wrongpassword123' })
   });
   const badLoginJson = await resBadLogin.json();
   assert(resBadLogin.status === 401, 'Wrong password rejected with 401');
@@ -83,16 +83,19 @@ async function runSecurityTests() {
     'Generic error message used (does not reveal user existence)'
   );
 
-  // Test successful login with user credentials: admin547 / owner92744!@
+  // Test successful login via environment-configured credentials
   const resGoodLogin = await fetch(`${BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: 'admin547', password: 'owner92744!@' })
+    body: JSON.stringify({
+      identifier: process.env.ADMIN_USERNAME || 'olivea_admin',
+      password: process.env.ADMIN_TEST_PASSWORD || ''
+    })
   });
   const goodLoginJson = await resGoodLogin.json();
   const setCookie = resGoodLogin.headers.get('set-cookie') || '';
   
-  assert(resGoodLogin.status === 200, 'Login succeeded with user credentials (admin547 / owner92744!@)');
+  assert(resGoodLogin.status === 200, 'Login succeeded with configured admin credentials');
   assert(setCookie.includes('HttpOnly'), 'Session cookie has HttpOnly flag (anti-XSS token theft)');
   assert(setCookie.includes('SameSite=Strict') || setCookie.includes('samesite=strict'), 'Session cookie has SameSite=Strict (anti-CSRF)');
 

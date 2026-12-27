@@ -6,7 +6,8 @@ import MenuItemCard from '../components/MenuItemCard';
 import GoogleReviewSection from '../components/GoogleReviewSection';
 import Footer from '../components/Footer';
 import ItemDetailModal from '../components/ItemDetailModal';
-import TableCartDrawer from '../components/TableCartDrawer';
+import CartModal from '../components/CartModal';
+import WaiterOrderModal from '../components/WaiterOrderModal';
 import { api } from '../utils/api';
 import defaultMenuData from '../data/defaultMenu.json';
 import { 
@@ -40,7 +41,7 @@ function loadInitialCart() {
   }
 }
 
-export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }) {
+export default function CustomerMenuView({ onNavigateAdmin }) {
   const [data, setData] = useState(defaultMenuData || { settings: null, categories: [], items: [] });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -50,10 +51,10 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
   const [selectedItem, setSelectedItem] = useState(null);
 
   const [cart, setCart] = useState(loadInitialCart);
-  const [cartNotes, setCartNotes] = useState({});
 
-  // Table Ordering States
-  const [showTableCartDrawer, setShowTableCartDrawer] = useState(false);
+  // Selection & Show-to-Waiter Modal States
+  const [showCartModal, setShowCartModal] = useState(false);
+  const [showWaiterModal, setShowWaiterModal] = useState(false);
 
   const menuContainerRef = useRef(null);
   const currencySymbol = data.settings?.currencySymbol || '₹';
@@ -108,13 +109,16 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
     });
   }, []);
 
-  const handleUpdateNotes = useCallback((itemId, text) => {
-    setCartNotes((prev) => ({ ...prev, [itemId]: text }));
-  }, []);
-
   const handleClearCart = useCallback(() => {
     setCart({});
-    setCartNotes({});
+  }, []);
+
+  const handleRemoveItem = useCallback((itemId) => {
+    setCart((prev) => {
+      const next = { ...prev };
+      delete next[itemId];
+      return next;
+    });
   }, []);
 
   // Cart derivation
@@ -128,7 +132,7 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
       const item = itemsById.get(itemId);
       if (!item || item.isAvailable === false) continue;
       const numericPrice = Number(item.price) || 0;
-      resolved.push({ item, quantity: qty, notes: cartNotes[itemId] || '' });
+      resolved.push({ item, quantity: qty });
       count += qty;
       total += numericPrice * qty;
     }
@@ -138,11 +142,11 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
       totalCartItems: count,
       totalCartPrice: total
     };
-  }, [cart, cartNotes, data.items]);
+  }, [cart, data.items]);
 
-  // Filter items
+  // Filter items (popular/special dishes always first)
   const filteredItems = useMemo(() => {
-    let items = data.items || [];
+    let items = [...(data.items || [])];
     if (activeCategory !== 'ALL') {
       items = items.filter(i => i.categoryId === activeCategory);
     }
@@ -150,20 +154,42 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
       const q = searchQuery.toLowerCase().trim();
       items = items.filter(i => (i.name && i.name.toLowerCase().includes(q)));
     }
-    return items;
+    return items.sort((a, b) => (b.isBestseller ? 1 : 0) - (a.isBestseller ? 1 : 0));
   }, [data.items, activeCategory, searchQuery]);
 
-  // Group items by category
+  // Group items by category (popular/special dishes first in every category)
   const categorySections = useMemo(() => {
     if (activeCategory !== 'ALL' || searchQuery.trim()) return null;
     const categories = data.categories || [];
     const items = data.items || [];
-    return categories
+
+    const catRank = new Map(categories.map((c, idx) => [c.id, idx]));
+    const favoriteItems = items
+      .filter((item) => item.isBestseller && item.isAvailable !== false)
+      .sort((a, b) => (catRank.get(a.categoryId) ?? 99) - (catRank.get(b.categoryId) ?? 99))
+      .slice(0, 12);
+
+    const sections = categories
       .map((cat) => ({
         ...cat,
-        items: items.filter((item) => item.categoryId === cat.id)
+        items: items
+          .filter((item) => item.categoryId === cat.id)
+          .sort((a, b) => (b.isBestseller ? 1 : 0) - (a.isBestseller ? 1 : 0))
       }))
       .filter((sec) => sec.items.length > 0);
+
+    if (favoriteItems.length > 0) {
+      return [
+        {
+          id: 'cat_most_favorites',
+          name: "Most Favorites & Chef's Specials",
+          items: favoriteItems
+        },
+        ...sections
+      ];
+    }
+
+    return sections;
   }, [data.categories, data.items, activeCategory, searchQuery]);
 
   const handleSelectCategory = useCallback((catId) => {
@@ -191,7 +217,7 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
   }, [data.categories, data.items]);
 
   const handleCartButtonClick = () => {
-    setShowTableCartDrawer(true);
+    setShowCartModal(true);
   };
 
   return (
@@ -338,8 +364,8 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
         <Footer settings={data.settings} />
       </div>
 
-      {/* Floating Bottom View Cart Button */}
-      {totalCartItems > 0 && !showTableCartDrawer && (
+      {/* Floating Bottom Show to Waiter Button */}
+      {totalCartItems > 0 && !showCartModal && !showWaiterModal && (
         <div className="fixed bottom-4 inset-x-0 z-40 px-4 flex justify-center pointer-events-none animate-slide-up">
           <button
             type="button"
@@ -349,7 +375,7 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
             <span className="inline-flex items-center gap-2.5 font-bold text-sm sm:text-base tracking-wide">
               <ShoppingCart className="w-5 h-5 flex-shrink-0 text-[#8FA99A]" />
               <span>
-                View Cart ({totalCartItems} {totalCartItems === 1 ? 'Item' : 'Items'})
+                Show to Waiter ({totalCartItems} {totalCartItems === 1 ? 'Item' : 'Items'})
               </span>
             </span>
             <span className="inline-flex items-center gap-2 font-mono font-black text-sm sm:text-base tabular-nums border-l border-white/20 pl-3">
@@ -371,20 +397,38 @@ export default function CustomerMenuView({ onNavigateAdmin, tableNumber = null }
         />
       )}
 
-      {/* Unified Table Cart Drawer */}
-      <TableCartDrawer
-        isOpen={showTableCartDrawer}
-        onClose={() => setShowTableCartDrawer(false)}
-        tableNumber={tableNumber}
-        cartItems={cartItems}
-        onUpdateQuantity={handleUpdateQuantity}
-        onUpdateNotes={handleUpdateNotes}
-        onClearCart={handleClearCart}
-        onOrderPlaced={() => {
-          // Order submitted smoothly without global intrusive banner
-        }}
-        menuItems={data.items || []}
-      />
+      {/* Selection Cart Modal */}
+      {showCartModal && (
+        <CartModal
+          cartItems={cartItems}
+          totalItems={totalCartItems}
+          totalPrice={totalCartPrice}
+          currencySymbol={currencySymbol}
+          onUpdateQuantity={handleUpdateQuantity}
+          onRemoveItem={handleRemoveItem}
+          onClearCart={handleClearCart}
+          onClose={() => setShowCartModal(false)}
+          onShowToWaiter={() => {
+            setShowCartModal(false);
+            setShowWaiterModal(true);
+          }}
+        />
+      )}
+
+      {/* Show to Waiter Full-Screen Digital Selection Slip */}
+      {showWaiterModal && (
+        <WaiterOrderModal
+          cartItems={cartItems}
+          totalItems={totalCartItems}
+          totalPrice={totalCartPrice}
+          currencySymbol={currencySymbol}
+          settings={data.settings}
+          onBackToCart={() => {
+            setShowWaiterModal(false);
+            setShowCartModal(true);
+          }}
+        />
+      )}
     </div>
   );
 }

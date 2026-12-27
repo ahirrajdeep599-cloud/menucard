@@ -57,7 +57,7 @@ export default function ItemDetailModal({
                 <Utensils className="w-7 h-7 text-[#173F35]" />
               </div>
               <span className="font-serif text-sm font-bold text-[#102F28] tracking-wider uppercase">
-                Dining Delight Kitchen
+                Olivea Cafe Kitchen
               </span>
               <span className="text-xs text-[#5A655E] mt-1 max-w-xs">
                 Prepared fresh to order using 100% vegetarian ingredients
