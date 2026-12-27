@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { api } from '../utils/api';
-import { Lock, User, ArrowLeft, ShieldCheck, AlertCircle, KeyRound } from 'lucide-react';
+import { Lock, Mail, ArrowLeft, ShieldCheck, AlertCircle, KeyRound } from 'lucide-react';
 
 export default function AdminLogin({ onLoginSuccess, onBackToMenu }) {
-  const [identifier, setIdentifier] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -14,10 +14,10 @@ export default function AdminLogin({ onLoginSuccess, onBackToMenu }) {
     setLoading(true);
 
     try {
-      const res = await api.login(identifier.trim(), password);
+      const res = await api.login(email.trim(), password);
       onLoginSuccess(res.user);
     } catch (err) {
-      setError(err.message || 'Invalid credentials. Please verify your admin ID and password.');
+      setError(err.message || 'Invalid admin email or password.');
     } finally {
       setLoading(false);
     }
@@ -45,10 +45,10 @@ export default function AdminLogin({ onLoginSuccess, onBackToMenu }) {
             <ShieldCheck className="w-7 h-7" />
           </div>
           <h2 className="font-serif text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-100 to-amber-400">
-            Owner Admin Portal
+            Olivea Cafe Admin Portal
           </h2>
           <p className="text-xs text-zinc-400 mt-1">
-            Secure management for digital menu, categories, live pricing, and QR codes.
+            Sign in with your authorized Firebase Admin account to manage menu items.
           </p>
         </div>
 
@@ -60,21 +60,21 @@ export default function AdminLogin({ onLoginSuccess, onBackToMenu }) {
           </div>
         )}
 
-        {/* Login Form (Autofill disabled) */}
+        {/* Firebase Auth Email/Password Login Form */}
         <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-              Admin Login ID
+              Admin Email
             </label>
             <div className="relative">
-              <User className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Mail className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
-                type="text"
+                type="email"
                 required
-                autoComplete="off"
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="Enter admin ID"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="admin@oliveacafe.in"
                 className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-zinc-100 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all"
               />
             </div>
@@ -89,7 +89,7 @@ export default function AdminLogin({ onLoginSuccess, onBackToMenu }) {
               <input
                 type="password"
                 required
-                autoComplete="new-password"
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
@@ -104,11 +104,11 @@ export default function AdminLogin({ onLoginSuccess, onBackToMenu }) {
             className="w-full mt-2 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-bold text-sm shadow-glow-gold transition-all active:scale-95 disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
           >
             {loading ? (
-              <span>Authenticating...</span>
+              <span>Signing In...</span>
             ) : (
               <>
                 <KeyRound className="w-4 h-4" />
-                <span>Enter Admin Panel</span>
+                <span>Sign In to Admin Panel</span>
               </>
             )}
           </button>
@@ -116,10 +116,7 @@ export default function AdminLogin({ onLoginSuccess, onBackToMenu }) {
 
         <div className="mt-6 pt-4 border-t border-zinc-800 text-center space-y-1.5">
           <p className="text-[11px] text-zinc-500">
-            Protected by Rate Limiting & Account Lockout Defense.
-          </p>
-          <p className="text-[10px] text-zinc-600">
-            All administrative actions are logged in the security audit trail.
+            Protected by Firebase Authentication & Cloud Firestore Security Rules.
           </p>
         </div>
       </div>

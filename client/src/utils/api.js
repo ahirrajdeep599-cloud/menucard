@@ -1,10 +1,14 @@
 import defaultMenuData from '../data/defaultMenu.json';
-import { getFirebaseMenu, saveFirebaseMenu, subscribeToMenu } from './firebase';
 import {
-  authenticateAdmin,
-  verifyAdminSession,
-  clearAdminSession,
-  updateAdminPassword,
+  auth,
+  getFirebaseMenu,
+  saveFirebaseMenu,
+  subscribeToMenu,
+  loginAdminWithEmail,
+  logoutAdmin,
+  ensureInitialMenuSeeded
+} from './firebase';
+import {
   sanitizeText,
   sanitizeDeepObject,
   validateDishPayload
@@ -78,25 +82,24 @@ export const api = {
     return subscribeToMenu(onUpdate);
   },
 
-  // Auth (Hardened SHA-256 + Rate Limit Lockout + Expiring Session)
-  login: async (identifier, password) => {
-    return authenticateAdmin(identifier, password);
+  // Auth (Enforced by Firebase Authentication)
+  login: async (email, password) => {
+    return loginAdminWithEmail(email, password);
   },
 
   verifyToken: async () => {
-    const isValid = await verifyAdminSession();
-    if (isValid) {
-      return { authenticated: true };
+    if (auth.currentUser) {
+      return { authenticated: true, user: { uid: auth.currentUser.uid, email: auth.currentUser.email } };
     }
     throw new Error('Unauthorized');
   },
 
   logout: async () => {
-    clearAdminSession();
+    await logoutAdmin();
   },
 
-  changePassword: async (currentPassword, newPassword) => {
-    return updateAdminPassword(currentPassword, newPassword);
+  ensureAdminSeeded: async () => {
+    return ensureInitialMenuSeeded();
   },
 
   // Categories (Firebase Firestore Live Sync)

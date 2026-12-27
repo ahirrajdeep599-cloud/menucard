@@ -1,0 +1,104 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Project: menucard-ec220
+// This security rules file assumes the following data structure:
+//
+// Collection: restaurant
+// Document ID: olivea_cafe_menu_v4 (single active document)
+// Fields:
+//   - settings: map (required, max 50 keys) - Public restaurant branding,
+//     opening hours, and business contact details (no user PII)
+//   - categories: list (required, max 100 items) - Ordered menu category maps
+//   - items: list (required, max 500 items) - Menu dish maps
+//   - updatedAt: string (optional, 1..64 chars) - ISO 8601 timestamp string
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is authenticated via Firebase Auth
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user matches a specific UID
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the caller is the single authorized menu admin UID
+    function isAdmin() {
+      return isOwner('UTzpnRq9ilSdnUNBR8Qdr8NpXep2');
+    }
+
+    // Validate required top-level fields exist on the incoming document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that a value is a list within the allowed size limit
+    function isValidList(listVal, maxSize) {
+      return listVal is list && listVal.size() <= maxSize;
+    }
+
+    // Validate an optional string field (if present, must be a bounded string)
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+             (request.resource.data[field] is string &&
+              request.resource.data[field].size() >= minLen &&
+              request.resource.data[field].size() <= maxLen);
+    }
+
+    // Validate that settings is a map with a bounded number of keys
+    function isValidSettingsMap(settingsData) {
+      return settingsData is map && settingsData.keys().size() <= 50;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidMenuDocument(data) {
+      return hasRequiredFields(['settings', 'categories', 'items']) &&
+             hasOnlyAllowedFields(['settings', 'categories', 'items', 'updatedAt']) &&
+             isValidSettingsMap(data.settings) &&
+             isValidList(data.categories, 100) &&
+             isValidList(data.items, 500) &&
+             isValidOptionalString('updatedAt', 1, 64);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Single active menu document:
+    // - Public single-document read (`get`) for customer `getDoc` and `onSnapshot`
+    // - Collection-wide `list` queries are intentionally NOT allowed
+    // - Writes (`create`, `update`, `delete`) restricted strictly to the admin UID
+    match /restaurant/olivea_cafe_menu_v4 {
+      allow get: if true;
+      allow create: if isAdmin() && isValidMenuDocument(request.resource.data);
+      allow update: if isAdmin() && isValidMenuDocument(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Default deny all reads and writes on every other document and subcollection
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

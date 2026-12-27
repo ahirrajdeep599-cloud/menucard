@@ -47,7 +47,13 @@ export default function AdminDashboard({ onLogout, onViewCustomerMenu }) {
   };
 
   useEffect(() => {
-    fetchMenuData();
+    api.ensureAdminSeeded().then((seeded) => {
+      if (seeded && Array.isArray(seeded.items) && seeded.items.length > 0) {
+        setData(seeded);
+      } else {
+        fetchMenuData();
+      }
+    });
 
     // Real-time Cloud Sync
     const unsubscribe = api.subscribeMenu((updatedMenu) => {

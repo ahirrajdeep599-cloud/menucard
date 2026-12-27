@@ -3,6 +3,7 @@ import CustomerMenuView from './views/CustomerMenuView';
 import AdminDashboard from './admin/AdminDashboard';
 import AdminLogin from './admin/AdminLogin';
 import { api } from './utils/api';
+import { subscribeAdminAuth } from './utils/firebase';
 
 export default function App() {
   // Parse route: 'customer' | 'admin'
@@ -20,28 +21,25 @@ export default function App() {
   };
 
   const [view, setView] = useState(parseCurrentRoute);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [adminUser, setAdminUser] = useState(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
 
-  // Check authentication session for Owner Admin
+  // Subscribe to Firebase Auth state for Owner Admin
   useEffect(() => {
-    const checkSession = async () => {
-      if (view !== 'admin') {
-        setCheckingAuth(false);
-        return;
-      }
+    if (view !== 'admin') {
+      setCheckingAuth(false);
+      return;
+    }
 
-      setCheckingAuth(true);
-      try {
-        const res = await api.verifyToken();
-        setIsAuthenticated(Boolean(res && res.authenticated));
-      } catch {
-        setIsAuthenticated(false);
-      } finally {
-        setCheckingAuth(false);
-      }
+    setCheckingAuth(true);
+    const unsub = subscribeAdminAuth((user) => {
+      setAdminUser(user);
+      setCheckingAuth(false);
+    });
+
+    return () => {
+      if (typeof unsub === 'function') unsub();
     };
-    checkSession();
   }, [view]);
 
   const handleLogout = async () => {
@@ -50,7 +48,7 @@ export default function App() {
     } catch {
       // ignore
     }
-    setIsAuthenticated(false);
+    setAdminUser(null);
   };
 
   // Listen to browser navigation changes
@@ -102,16 +100,16 @@ export default function App() {
         <div className="min-h-screen bg-[#08090d] flex items-center justify-center text-zinc-400 text-sm">
           <div className="flex items-center gap-2">
             <div className="w-4 h-4 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
-            <span>Verifying session security...</span>
+            <span>Verifying Firebase session...</span>
           </div>
         </div>
       );
     }
 
-    if (!isAuthenticated) {
+    if (!adminUser) {
       return (
         <AdminLogin
-          onLoginSuccess={() => setIsAuthenticated(true)}
+          onLoginSuccess={(user) => setAdminUser(user)}
           onBackToMenu={navigateToCustomer}
         />
       );
